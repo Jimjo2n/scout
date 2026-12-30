@@ -121,7 +121,7 @@ SCENES.compare={dur:10.5,poster:7.3,f(t){
   tagline('See what changed','between two versions',C.ti)}};
 
 // ---------- Redline: marks on the PDF that become tasks ----------
-SCENES.redline={dur:10.5,poster:5.6,f(t){
+SCENES.redline={dur:10.5,poster:8.2,f(t){
   cam={a:-.42,e:.86,s:.95,x:1310,y:722};backdrop(C.oz,'#ffffff16',90);title('Redline',C.pa,330);
   const flips=K(t,6.3,6.95),fin=K(t,9.7,10.3),na=K(t,.7,1.7,k=>k)*(1-K(t,7.1,7.4)),me=K(t,2.9,3.6)*(1-fin),re=K(t,4.5,5.2)*(1-fin);
   const o=sheet(0,0,{w:1050,h:700,t:9,z:26,paint:PDF('E03',{door:flips-fin,tab:.0,after:(c,w,h)=>{c.save();c.scale(w/300,h/200);
