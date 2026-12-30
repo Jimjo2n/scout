@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/icono.ico">
+<title>{{NOMBRE}}</title>
+<style>
+/* MARCA: colores y tipografía se cambian solo aquí. */
+@font-face{font-family:Archivo;src:url(/fuente.ttf);font-weight:100 900;font-stretch:62% 125%}
+:root{--lado:#3A33C0;--fondo:#fff;--hoja:#fff;--tinta:#16143A;--suave:#55536f;--linea:#D9D8E6;--acento:#3A33C0;--sobre:#fff;
+  --marca:#FBE37B;--tmarca:#16143A;--mal:#CF3417;--malm:#A82508;--sel:#fff;--tsel:#16143A;--letra:Archivo,"Segoe UI",Arial,sans-serif}
+@media(prefers-color-scheme:dark){:root{--lado:#211E52;--fondo:#16143A;--hoja:#16143A;--tinta:#fff;--suave:#b9b7d6;--linea:#3D3A73;--acento:#B3AFFF;--sobre:#16143A;
+  --mal:#FF8A70;--sel:#16143A;--tsel:#fff}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.45 var(--letra);color:var(--tinta);background:var(--fondo);display:grid;grid-template-columns:290px 1fr;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{background:none;border:2px solid var(--acento);color:var(--acento);font-weight:600;padding:6px 14px;cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--acento) 10%,transparent)}
+button:disabled{opacity:.45;cursor:default}
+button.p{background:var(--acento);color:var(--sobre)}
+button.p:hover{background:color-mix(in srgb,var(--acento) 85%,var(--tinta))}
+button.t{border:0;padding:0;text-align:left}
+button.t:hover{background:none;text-decoration:underline}
+button.d{font-weight:400;color:inherit;font-variant-numeric:tabular-nums;text-decoration:underline;text-decoration-color:var(--linea);text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+input,textarea,select{width:100%;background:var(--hoja);border:1px solid var(--suave);border-radius:0;padding:8px 10px}
+input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--acento)}
+aside{background:var(--lado);color:#fff;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+aside :focus-visible{outline-color:var(--marca)}
+aside .c{padding:22px 20px 14px;display:grid;gap:14px}
+aside h1{margin:0;line-height:0}aside h1 svg{height:36px;width:auto}
+aside input[type=search]{background:transparent;border-color:#ffffff99;color:#fff}
+aside input::placeholder{color:#ffffffcc}
+aside button{color:#fff;border:0;background:none}
+aside button:hover{background:#ffffff1f}
+aside button.t:hover{background:none}
+h2{font-size:28px;font-weight:750;font-stretch:115%;line-height:1.15;margin:0;text-wrap:balance}
+h3{font-size:18px;font-weight:700;margin:0}
+#lista{overflow:auto;flex:1}
+#lista button{display:block;width:100%;text-align:left;padding:12px 20px;font-weight:400}
+#lista button[aria-current=true]{background:var(--sel);color:var(--tsel)}
+#lista .s{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:2px}
+#lista .n{font-size:15px}
+#lista p,#lista .tit{padding:12px 20px 4px;margin:0;font-size:13px}
+.n{font-weight:650;overflow-wrap:anywhere}
+.al{color:var(--mal)}.g{color:var(--suave)}
+.pie{padding:12px 20px 16px;font-size:13px;display:grid;gap:6px;justify-items:start}
+.nueva{background:var(--marca);color:var(--tmarca);padding:10px 12px;justify-self:stretch}
+.nueva button{color:var(--tmarca);text-decoration:underline}
+main{overflow:auto;padding:26px 28px 60px;min-width:0}
+.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cab{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.meta{margin:6px 0 0}
+section{margin-top:26px}
+.bl{display:flex;gap:4px;flex-wrap:wrap}
+.bl i{display:block;width:34px;height:16px}
+.i{display:inline-block;width:13px;height:13px;flex:none;background:var(--acento)}
+.i.vieja{border:2px solid var(--mal);background:linear-gradient(to bottom right,transparent 50%,var(--mal) 50.5%)}
+.i.falta{border:2px solid var(--mal);background:none}
+.res{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:14px 0 6px}
+.av{border:2px solid var(--mal);padding:10px 14px;margin:12px 0}
+.av ul{margin:0;padding-left:18px}
+.tb{overflow-x:auto;margin:8px -28px 0}
+table{border-collapse:collapse;width:100%}
+th{font-weight:650;text-align:left}
+th,td{padding:11px 12px;border-bottom:1px solid var(--linea);vertical-align:top}
+th:first-child,td:first-child{padding-left:28px}th:last-child,td:last-child{padding-right:28px}
+td.f{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.lam{font-weight:600;font-stretch:88%}
+tr.m{background:var(--marca);color:var(--tmarca)}
+tr.m .al{color:var(--malm)}tr.m .i{--mal:#A82508}tr.m .g{color:inherit}tr.m .d{text-decoration-color:#16143A66}
+.e{display:flex;gap:9px;align-items:flex-start;font-weight:650}.e .i{margin-top:3px}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--linea);margin-top:20px}
+.tabs button{border:0;color:var(--tinta);font-weight:400;padding:8px 0;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{border-color:var(--acento);font-weight:650}
+dialog{border:2px solid var(--tinta);background:var(--fondo);color:var(--tinta);width:min(640px,94vw);max-height:92vh;padding:24px}
+dialog h2{font-size:22px}
+dialog::backdrop{background:#16143a99}
+dialog label{display:grid;gap:4px;font-weight:600;font-size:13px}
+dialog label *{font-weight:400}dialog label .n{font-weight:650}
+.form{display:grid;gap:14px;margin:16px 0}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.nav{border:1px solid var(--suave);height:300px;overflow:auto}
+.nav button{display:block;width:100%;border:0;text-align:left;border-bottom:1px solid var(--linea);color:var(--tinta);font-weight:400}
+.nav label{display:flex;gap:10px;padding:9px 12px;border-bottom:1px solid var(--linea);align-items:center;cursor:pointer}
+.fin{display:flex;justify-content:flex-end;gap:10px}
+#aviso{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--tinta);color:var(--fondo);padding:10px 16px;max-width:min(560px,90vw);z-index:9}
+#aviso:empty{display:none}
+.vacio{padding:30px 0;max-width:560px}.vacio p{font-size:16px}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:42vh 1fr}.dos{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="c"><h1>{{LOGO}}</h1>
+  <input id="q" type="search" placeholder="Buscar proyecto o lámina" aria-label="Buscar proyecto o lámina">
+  </div>
+  <nav id="lista" aria-label="Proyectos"></nav>
+  <div class="pie" id="pie"></div>
+</aside>
+<main id="main"></main>
+<dialog id="d"></dialog>
+<div id="aviso" role="status"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+let E=null,id=null,D=null,tab="laminas",filtro="";
+// h crea elementos con texto plano: los nombres de archivo nunca se leen como HTML.
+function h(t,a,...k){const e=document.createElement(t);for(const[n,v]of Object.entries(a||{})){if(v==null||v===false)continue;if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(n==="value")e.value=v;else e.setAttribute(n,v===true?"":v)}for(const x of k.flat(9))if(x!=null&&x!==false)e.append(x);return e}
+let tAviso;function decir(t){$("#aviso").textContent=t;clearTimeout(tAviso);tAviso=setTimeout(()=>$("#aviso").textContent="",6000)}
+async function api(r,b){let x;try{x=await fetch("/api/"+r,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{})}catch{throw Error("El programa se cerró. Ciérralo y ábrelo de nuevo desde su acceso directo.")}
+ let j=null;try{j=await x.json()}catch{}if(!x.ok)throw Error(j&&j.error||"No se pudo completar.");return j}
+const haz=f=>async(...a)=>{try{await f(...a)}catch(e){decir(e.message)}};
+const vacia=d=>!d||d.startsWith("0001");
+function fecha(d){if(vacia(d))return"Sin fecha";const x=new Date(d),o={day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false};if(x.getFullYear()!==new Date().getFullYear())o.year="numeric";return x.toLocaleString("es-CR",o)}
+function hace(d){if(vacia(d))return"";const s=(Date.now()-new Date(d))/1e3;if(s<90)return"ahora";if(s<5400)return`hace ${Math.round(s/60)} min`;if(s<129600)return`hace ${Math.round(s/3600)} h`;return`hace ${Math.round(s/86400)} días`}
+const tam=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
+const pl=(n,a,b)=>n+" "+(n===1?a:b);
+const abrir=(rel,modo)=>haz(async()=>{await api("abrir",{ID:id,Rel:rel,Modo:modo||"archivo"})});
+
+async function cargar(){E=await api("estado");if(id&&!E.proyectos.some(p=>p.id===id))id=null;
+ if(!id&&E.raiz){const p=E.proyectos.find(p=>p.estado!=="Archivado");if(p)id=p.id}
+ if(id)D=await api("proyecto?id="+id);else D=null;pintar()}
+function pintar(){lista();pie();principal()}
+let arch=false;
+function pie(){const p=$("#pie");p.replaceChildren();if(E.raiz)p.append(h("button",{class:"t",onclick:agregar},"Agregar proyecto…"),h("label",{class:"fila",style:"gap:6px;cursor:pointer"},h("input",{type:"checkbox",checked:arch,onchange:e=>{arch=e.target.checked;lista()}}),"Ver archivados"));
+ if(E.nueva)p.append(h("div",{class:"nueva"},"Versión "+E.nueva+" lista. ",h("button",{class:"t",onclick:haz(async()=>{await api("reiniciar",{});window.close();decir("Se está abriendo la versión nueva. Puedes cerrar esta ventana.")})},"Reiniciar ahora")));
+ p.append(h("div",{},"Versión "+E.version+(E.version==="0.0.0"?" (copia de prueba)":E.errorActualizacion?". No se pudo buscar actualizaciones.":"")));
+ if(E.raiz)p.append(h("div",{},h("button",{class:"t",onclick:elegirRaiz},"Cambiar carpeta compartida")))}
+async function lista(){const l=$("#lista"),q=filtro.trim().toLowerCase();
+ const ps=E.proyectos.filter(p=>(arch||p.estado!=="Archivado")&&(!q||[p.numero,p.nombre,p.cliente,p.responsable].join(" ").toLowerCase().includes(q)));
+ const n=ps.map(p=>h("button",{"aria-current":String(p.id===id),onclick:haz(async()=>{id=p.id;tab="laminas";await cargar();$("#main").scrollTop=0})},
+  h("div",{class:"n"},(p.numero?p.numero+". ":"")+p.nombre),
+  h("div",{class:"s"},h("span",{},!p.revisado?"Leyendo…":p.error?"Carpeta no encontrada":hace(p.ultima)),p.revisado&&!p.error&&p.laminas?h("span",{title:"Láminas al día"},p.alDia+" de "+p.laminas):null)));
+ if(q.length>1){const r=await api("buscar?q="+encodeURIComponent(q)).catch(()=>[]);if(filtro.trim().toLowerCase()!==q)return;
+  if(r.length)n.push(h("div",{class:"tit"},"Archivos"));
+  for(const x of r.slice(0,60))n.push(h("button",{onclick:haz(async()=>{await api("abrir",{ID:x.id,Rel:x.archivo.rel,Modo:"archivo"})})},h("div",{style:"overflow-wrap:anywhere"},x.archivo.nombre),h("div",{class:"s"},x.proyecto,h("span",{},fecha(x.archivo.exportado)))))}
+ if(!n.length&&E.raiz)n.push(h("p",{},q?"No hay resultados.":"Todavía no hay proyectos."));
+ l.replaceChildren(...n)}
+function principal(){const m=$("#main"),y=m.scrollTop;
+ if(!E.raiz||E.errorRaiz)return m.replaceChildren(h("div",{class:"vacio"},h("h2",{},E.errorRaiz?"No se encuentra la carpeta compartida":"Elige la carpeta compartida"),h("p",{},E.errorRaiz||"Es la carpeta de OneDrive donde el equipo guarda los proyectos. Solo se elige una vez en cada computadora."),h("button",{class:"p",onclick:elegirRaiz},"Elegir carpeta")));
+ if(!D)return m.replaceChildren(h("div",{class:"vacio"},h("h2",{},"Agrega el primer proyecto"),h("p",{},"El programa busca las carpetas que parecen proyectos y tú eliges cuáles seguir."),h("button",{class:"p",onclick:agregar},"Agregar proyecto")));
+ const p=D.proyecto,r=D.resultado;
+ const k=[h("div",{class:"cab"},h("div",{},h("h2",{},(p.numero?p.numero+". ":"")+p.nombre),h("div",{class:"meta"},[p.cliente,p.estado,p.responsable&&"Responsable: "+p.responsable].filter(Boolean).join(" · "))),h("div",{class:"fila"},h("button",{onclick:()=>editar(p)},"Editar"),p.jira&&h("button",{onclick:()=>open(p.jira,"_blank","noopener")},"Abrir Jira"),h("button",{class:p.acc?null:"p",onclick:abrir("")},"Abrir carpeta"),p.acc&&h("button",{class:"p",onclick:()=>open(p.acc,"_blank","noopener")},"Abrir modelo en ACC"))),
+  p.notas&&h("p",{style:"white-space:pre-wrap;max-width:70ch"},p.notas)];
+ if(r.error)k.push(h("div",{class:"av"},r.error));
+ else{k.push(h("p",{class:"meta",style:"margin:14px 0 0"},vacia(r.ultima)?"La carpeta está vacía.":["Última modificación: "+fecha(r.ultima)+" ("+hace(r.ultima)+"), en ",h("button",{class:"t",onclick:abrir(r.ultimoArchivo,"carpeta")},r.ultimoArchivo.split("/").pop()),". ",h("button",{class:"t",onclick:haz(async()=>{await api("revisar",{ID:id});await cargar();decir("Carpeta revisada.")})},"Revisar ahora")]));
+  k.push(h("div",{class:"tabs",role:"tablist"},[["laminas","Láminas"],["archivos","Todos los archivos ("+D.total+")"]].map(([v,t])=>h("button",{role:"tab","aria-selected":String(tab===v),onclick:()=>{tab=v;principal()}},t))));
+  k.push(tab==="laminas"?laminas(p,r):archivos(r))}
+ m.replaceChildren(...k.flat(9).filter(Boolean));m.scrollTop=y}
+function celda(a){return a?h("td",{class:"f"},h("button",{class:"t d",title:"Abrir "+a.nombre,onclick:abrir(a.rel)},fecha(a.exportado)),a.soloNube&&h("div",{class:"g",style:"font-size:12px"},"Solo en la nube")):h("td",{class:"f al"},"Sin exportar")}
+// Estado de una lámina: al día (lleno), con algo por revisar (a medias) o sin exportar (vacío).
+const estado=l=>!l.pdf&&!l.dwg?"falta":l.avisos.length?"vieja":"aldia";
+function laminas(p,r){if(!r.conjuntos.length)return h("p",{class:"g"},"No hay láminas. El programa las reconoce en carpetas llamadas PDF y DWG, con nombres como «E03 - PLANTA».");
+ return r.conjuntos.map(c=>{const es=c.laminas.map(estado),n=x=>es.filter(e=>e===x).length,fr=[n("aldia")+" de "+pl(es.length,"lámina","láminas")+" al día."];const o=[];if(n("vieja"))o.push(n("vieja")+" por revisar");if(n("falta"))o.push(n("falta")+" sin exportar");if(o.length)fr.push(o.join(", ")+".");
+ return h("section",{},h("div",{class:"cab"},h("div",{},h("h3",{},c.nombre),c.ubicacion&&h("div",{class:"g",style:"font-size:13px"},c.ubicacion)),
+  h("div",{class:"fila",style:"gap:18px"},h("button",{class:"t",onclick:()=>modelo(p,c)},"Anotar cambio del modelo"),h("button",{class:"t",onclick:()=>esperadas(p,c)},"Láminas esperadas"))),
+  es.length?h("div",{class:"res"},h("div",{class:"bl","aria-hidden":"true"},es.slice(0,60).map(e=>h("i",{class:"i "+e}))),h("span",{},fr.join(" "))):null,
+  c.cambioModelo&&h("div",{class:"g"},"Último cambio del modelo anotado: "+fecha(c.cambioModelo)+(c.cambioPor?", por "+c.cambioPor:"")+"."),
+  c.avisos.length?h("div",{class:"av"},h("ul",{},c.avisos.map(a=>h("li",{},a.texto)))):null,
+  c.laminas.length?h("div",{class:"tb"},h("table",{},h("thead",{},h("tr",{},h("th",{colspan:2},"Lámina"),["PDF","DWG","Estado"].map(t=>h("th",{},t)))),h("tbody",{},c.laminas.map((l,i)=>h("tr",{class:es[i]==="vieja"?"m":null},h("td",{class:"f n"},l.codigo),h("td",{class:"lam"},l.nombre),celda(l.pdf),celda(l.dwg),h("td",{},h("div",{class:"e"},h("span",{class:"i "+es[i]}),h("div",{class:es[i]==="aldia"?null:"al"},es[i]==="aldia"?"Al día":es[i]==="falta"?"Falta en el set":l.avisos.map(a=>h("div",{},a.texto)))))))))):h("p",{class:"g"},"No hay láminas en esta carpeta."))})}
+function archivos(r){return h("div",{},h("p",{class:"g"},r.truncado?"Se muestran los 3000 más recientes.":"Del más reciente al más antiguo."),h("div",{class:"tb"},h("table",{},h("thead",{},h("tr",{},["Archivo","Modificado","Tamaño",""].map(t=>h("th",{},t)))),h("tbody",{},r.archivos.slice(0,limite).map(a=>h("tr",{},h("td",{style:"overflow-wrap:anywhere"},h("button",{class:"t d",onclick:abrir(a.rel)},a.nombre),h("div",{class:"g",style:"font-size:12px"},a.rel.split("/").slice(0,-1).join(" / "))),h("td",{class:"f"},fecha(a.modificado)),h("td",{class:"f"},tam(a.tam)),h("td",{class:"f"},h("button",{class:"t",onclick:abrir(a.rel,"carpeta")},"Ver en carpeta"))))))),r.archivos.length>limite&&h("p",{},h("button",{onclick:()=>{limite+=500;principal()}},"Mostrar más")))}
+let limite=300;
+
+function dialogo(titulo,cuerpo,ok,accion){const d=$("#d");const b=accion&&h("button",{class:"p",type:"submit"},ok);
+ const f=h("form",{onsubmit:async e=>{e.preventDefault();b.disabled=true;try{await accion();d.close();await cargar()}catch(x){decir(x.message);er.textContent=x.message}b.disabled=false}},h("h2",{},titulo),cuerpo);
+ const er=h("p",{class:"al",role:"alert"});f.append(er,h("div",{class:"fin"},h("button",{type:"button",onclick:()=>d.close()},"Cancelar"),b));d.replaceChildren(f);if(!d.open)d.showModal();return d}
+const copia=o=>JSON.parse(JSON.stringify(o));
+function campo(t,e){return h("label",{},t,e)}
+function editar(p){const i=k=>h("input",{value:p[k]||""}),c={numero:i("numero"),nombre:i("nombre"),cliente:i("cliente"),responsable:i("responsable"),acc:i("acc"),jira:i("jira"),carpeta:i("carpeta"),notas:h("textarea",{rows:3})};c.notas.value=p.notas||"";
+ const es=h("select",{},["Activo","En pausa","Entregado","Archivado"].map(x=>h("option",{},x)));es.value=p.estado||"Activo";
+ const cb=h("button",{type:"button",onclick:haz(async()=>{const prev=[...$("#d").childNodes];await explorar(E.raiz,E.raiz,ruta=>{$("#d").replaceChildren(...prev);if(ruta!=null)c.carpeta.value=ruta})})},"Elegir otra carpeta");c.carpeta.readOnly=true;
+ dialogo(p.id?"Editar proyecto":"Nuevo proyecto",h("div",{class:"form"},h("div",{class:"dos"},campo("Número",c.numero),campo("Nombre",c.nombre),campo("Cliente",c.cliente),campo("Estado",es)),campo("Responsable",c.responsable),campo("Carpeta",c.carpeta),h("div",{},cb),campo("Enlace del modelo en ACC",c.acc),campo("Enlace de Jira",c.jira),campo("Notas",c.notas)),"Guardar",async()=>{const n=copia(p);for(const k in c)n[k]=c[k].value.trim();n.estado=es.value;const r=await api("proyecto",n);id=r.id})}
+// explorar deja elegir una carpeta y devuelve la ruta relativa a base (o completa si base es null).
+async function explorar(ruta,base,listo){const r=await api("carpetas?ruta="+encodeURIComponent(ruta));const enBase=base&&r.ruta===base;
+ const rel=base?r.ruta.slice(base.length).replace(/^[\\/]+/,"").replaceAll("\\","/"):r.ruta;const j=n=>r.ruta.endsWith(r.sep)?r.ruta+n:r.ruta+r.sep+n;
+ const n=h("div",{class:"nav"},!enBase&&r.padre&&h("button",{type:"button",onclick:haz(()=>explorar(r.padre,base,listo))},"Subir un nivel"),r.carpetas.map(c=>h("button",{type:"button",onclick:haz(()=>explorar(j(c),base,listo))},c)));
+ $("#d").replaceChildren(h("h2",{},"Elegir carpeta"),h("p",{class:"g",style:"overflow-wrap:anywhere"},r.ruta),n,h("div",{class:"fin",style:"margin-top:14px"},h("button",{type:"button",onclick:()=>listo(null)},"Volver"),h("button",{class:"p",type:"button",disabled:enBase,onclick:()=>listo(rel)},"Usar esta carpeta")));if(!$("#d").open)$("#d").showModal()}
+const elegirRaiz=haz(async()=>{const r=await api("raices");let v="";const otra=h("input",{placeholder:"Pega aquí la ruta de la carpeta",value:""});
+ const op=(ruta,t)=>h("label",{},h("input",{type:"radio",name:"r",onchange:()=>{v=ruta;otra.value=ruta}}),h("span",{},h("div",{style:"overflow-wrap:anywhere"},ruta),t&&h("small",{class:"ok"},t)));
+ const con=r.conLista||[],sin=r.otras||[];
+ const abrirEx=haz(async()=>{const prev=[...$("#d").childNodes];await explorar(otra.value||sin[0]||r.inicio,null,x=>{$("#d").replaceChildren(...prev);if(x)otra.value=x})});
+ dialogo("Carpeta compartida",h("div",{class:"form"},h("p",{style:"margin:0"},con.length?"Elige la carpeta que ya tiene la lista del equipo.":"Elige la biblioteca de OneDrive donde están los proyectos. Todo el equipo debe elegir la misma."),con.length+sin.length?h("div",{class:"nav",style:"height:auto;max-height:240px"},con.map(x=>op(x,"Ya tiene la lista del equipo")),sin.map(x=>op(x))):null,campo("Carpeta",otra),h("div",{},h("button",{type:"button",onclick:abrirEx},"Buscar carpeta"))),"Usar esta carpeta",async()=>{await api("raiz",{Ruta:otra.value});id=null})});
+const agregar=haz(async()=>{if(!E.raiz)return elegirRaiz();dialogo("Agregar proyecto",h("p",{},"Buscando proyectos en la carpeta compartida…"));const r=await api("detectar");const el=new Set();
+ const mano=h("button",{type:"button",onclick:haz(()=>explorar(E.raiz,E.raiz,x=>{if(x==null)return agregar();const b=x.split("/"),u=b.pop(),m=u.match(/^(\d{2,4})\s*[.\-_]\s*(.+)$/);editar({numero:m?m[1]:"",nombre:m?m[2]:u,cliente:b.pop()||"",carpeta:x,estado:"Activo",conjuntos:{}})}))},"Elegir la carpeta a mano");
+ dialogo("Agregar proyecto",h("div",{class:"form"},r.length?[h("p",{style:"margin:0"},"Estas carpetas parecen proyectos. Marca las que quieras seguir."),h("div",{class:"nav"},r.map(x=>h("label",{},h("input",{type:"checkbox",onchange:e=>e.target.checked?el.add(x):el.delete(x)}),h("span",{},h("div",{class:"n"},x.numero+". "+x.nombre),h("small",{class:"g"},x.carpeta.split("/").slice(0,-1).join(" / "))))))]:h("p",{},"No se encontraron carpetas nuevas con nombre de proyecto."),h("div",{},mano)),"Agregar",async()=>{if(!el.size)throw Error("Marca al menos un proyecto.");for(const x of [...el]){const g=await api("proyecto",{...x,estado:"Activo",conjuntos:{}});el.delete(x);id=g.id}})});
+function ajustar(p,c,f){const n=copia(p);n.conjuntos=n.conjuntos||{};const a=n.conjuntos[c.clave]||{};f(a);n.conjuntos[c.clave]=a;return api("proyecto",n)}
+function esperadas(p,c){const t=h("textarea",{rows:4});t.value=c.esperadas.join(", ");
+ dialogo("Láminas esperadas de "+c.nombre,h("div",{class:"form"},h("p",{style:"margin:0"},"Escribe los códigos que debe tener el set. El programa avisa cuando falte alguno. Ejemplo: E00-E07, T-E02"),campo("Códigos",t),h("div",{},h("button",{type:"button",onclick:()=>t.value=c.laminas.filter(l=>l.pdf||l.dwg).map(l=>l.codigo).join(", ")},"Usar las láminas que hay ahora"))),"Guardar",()=>ajustar(p,c,a=>a.esperadas=t.value.trim()?[t.value]:[]))}
+function modelo(p,c){const x=new Date(),z=n=>String(n).padStart(2,"0"),v=h("input",{type:"datetime-local",value:`${x.getFullYear()}-${z(x.getMonth()+1)}-${z(x.getDate())}T${z(x.getHours())}:${z(x.getMinutes())}`});const q=h("input",{placeholder:"Tu nombre"});
+ dialogo("Cambio del modelo de "+c.nombre,h("div",{class:"form"},h("p",{style:"margin:0"},"Anota cuándo cambió el modelo de Revit. Las láminas exportadas antes quedarán marcadas para exportarse de nuevo."),campo("Fecha y hora del cambio",v),campo("Quién lo anota",q)),"Guardar",()=>{if(!v.value)throw Error("Escribe la fecha.");return ajustar(p,c,a=>{a.cambioModelo=new Date(v.value).toISOString();a.cambioPor=q.value.trim()})})}
+let tq;$("#q").oninput=e=>{filtro=e.target.value;clearTimeout(tq);tq=setTimeout(lista,150)};
+let pend;const ev=new EventSource("/api/eventos");ev.onmessage=()=>{clearTimeout(pend);pend=setTimeout(haz(async()=>{if($("#d").open){E=await api("estado");lista();pie();return}await cargar()}),200)};
+haz(cargar)();
+setInterval(()=>{if(E&&!filtro&&!$("#d").open)lista()},60000);
+</script>
+</body>
+</html>
