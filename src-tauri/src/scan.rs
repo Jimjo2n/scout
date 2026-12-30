@@ -181,22 +181,33 @@ fn inside_typed_folder(rel: &str) -> bool {
     rel.split('/').any(|part| folder_type(part).is_some())
 }
 
-/// Folder names are often typed without accents; they are shown with them.
+/// Spanish folder names are often typed without accents; they are shown with them. The
+/// ending is checked so that English names, such as "ELECTRICAL", stay as they are.
 fn restore_accents(name: &str) -> String {
-    let mut out = name.to_string();
-    for word in [
-        "ELÉCTRIC", "MECÁNIC", "HIDRÁULIC", "TELEMÁTIC", "ARQUITECTÓNIC", "COORDINACIÓN",
-        "ILUMINACIÓN", "DETECCIÓN", "SUPRESIÓN", "CLIMATIZACIÓN", "PLOMERÍA",
-    ] {
-        let title = |w: &str| {
-            let mut chars = w.chars();
-            chars.next().map_or(String::new(), |c| c.to_string() + &chars.as_str().to_lowercase())
+    static WORDS: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
+        let whole = ["COORDINACIÓN", "ILUMINACIÓN", "DETECCIÓN", "SUPRESIÓN", "CLIMATIZACIÓN", "PLOMERÍA"];
+        let stems = ["ELÉCTRIC", "MECÁNIC", "HIDRÁULIC", "TELEMÁTIC", "ARQUITECTÓNIC"];
+        let rule = |word: &'static str, end: &str| {
+            (Regex::new(&format!(r"(?i)\b{}{end}\b", strip_accents(word))).unwrap(), word)
         };
-        let plain = strip_accents(word).to_uppercase();
-        out = out
-            .replace(&plain, word)
-            .replace(&title(&plain), &title(word))
-            .replace(&plain.to_lowercase(), &word.to_lowercase());
+        whole.iter().map(|w| rule(w, "")).chain(stems.iter().map(|w| rule(w, "[oa]s?"))).collect()
+    });
+    let mut out = name.to_string();
+    for (rule, word) in WORDS.iter() {
+        out = rule
+            .replace_all(&out, |found: &regex::Captures| {
+                // Letter by letter, to keep the case that was typed.
+                let mut accented = word.chars();
+                found[0]
+                    .chars()
+                    .map(|c| match accented.next() {
+                        Some(a) if c.is_lowercase() => a.to_lowercase().next().unwrap_or(a),
+                        Some(a) => a,
+                        None => c,
+                    })
+                    .collect::<String>()
+            })
+            .into_owned();
     }
     out
 }
@@ -594,5 +605,13 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].folder, "CLIENT ONE/101. NORTH BUILDING");
         assert_eq!((found[0].number.as_str(), found[0].client.as_str()), ("101", "CLIENT ONE"));
+    }
+
+    #[test]
+    fn restores_accents_only_in_spanish() {
+        assert_eq!(restore_accents("02. ELECTRICO"), "02. ELÉCTRICO");
+        assert_eq!(restore_accents("Planos mecanicas"), "Planos mecánicas");
+        assert_eq!(restore_accents("COORDINACION"), "COORDINACIÓN");
+        assert_eq!(restore_accents("ELECTRICAL"), "ELECTRICAL");
     }
 }

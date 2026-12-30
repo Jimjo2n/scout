@@ -55,7 +55,10 @@ function redrawPanel() {
 }
 
 /** Someone may be typing or choosing; a background update waits for the next turn. */
+let pressed = false;
+for (const type of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(type, () => (pressed = type === 'pointerdown'), true);
 const occupied = () => {
+  if (pressed) return true; // redrawing between press and release would lose the click
   const e = document.activeElement;
   const typing = (e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement) && e.value !== e.defaultValue;
   return typing || e instanceof HTMLSelectElement || $<HTMLDialogElement>('#dialog')!.open || state.query !== '';
