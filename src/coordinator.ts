@@ -612,10 +612,15 @@ async function act(code: string) {
       );
       return;
     case 'upgrade-now': {
-      await save();
-      dlg.close();
-      toast('Checking GitHub…');
-      toast(await invoke<string>('install_latest'));
+      dlg.innerHTML='<h2>Checking GitHub…</h2><p>Scout will restart if an update is installed.</p>';
+      dlg.oncancel=e=>e.preventDefault();
+      try {
+        await save();
+        toast(await invoke<string>('install_latest'));
+      } finally {
+        dlg.oncancel=null;
+        dlg.close();
+      }
       return;
     }
     case 'reload':

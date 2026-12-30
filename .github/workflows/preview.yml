@@ -1,5 +1,10 @@
 name: Portable preview
 on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
   push:
     branches: [codex/scout-redesign]
 permissions:
@@ -7,7 +12,7 @@ permissions:
 jobs:
   windows:
     env:
-      SCOUT_VERSION: 2.0.${{ github.run_number }}
+      SCOUT_VERSION: ${{ inputs.version || format('2.0.{0}', github.run_number) }}
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -83,4 +88,5 @@ jobs:
         with:
           name: Scout-Setup
           path: ScoutSetup.exe
+
 

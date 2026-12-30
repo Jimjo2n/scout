@@ -114,6 +114,7 @@ try {
     const directory=join(data,'Coordinator','revit');
     mkdirSync(directory,{recursive:true});
     writeFileSync(join(directory,'test.json'),JSON.stringify({
+      project:JSON.parse(readFileSync(join(data,'Coordinator','projects.json'),'utf8'))[0].id,
       id:'test',name:'Courtyard',kind:'Synced',at:Date.now()+1000,indexed:Date.now(),
       sheets:[{id:'demo',number:'A01',name:'Plan'}]
     }));
