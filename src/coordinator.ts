@@ -254,7 +254,7 @@ function setForm(g?: Group) {
   form(
     g ? 'Edit set' : 'Create set',
     g?.name ?? '',
-    `<input type="search" placeholder="Search files or folders" id="find"><small id="summary"></small><div id="choices"></div>`,
+    `<div style="display:flex;gap:12px"><button type="button" id="browse">Browse files…</button><button type="button" id="scope">Show project files</button></div><input type="search" placeholder="Filter files" id="find"><small id="summary"></small><div id="choices"></div>`,
     g ? 'Save set' : 'Create set',
     async (name) => {
       if (!chosen.size) return toast('Select at least one file.', true);
@@ -262,6 +262,7 @@ function setForm(g?: Group) {
       const existing = new Map(p.files.map((f) => [f.path, f]));
       for (const path of paths) {
         const { root, stamp } = catalog.get(path)!;
+        if (!p.roots.includes(root)) p.roots.push(root);
         if (!existing.has(path)) p.files.push({ path, root, last: stamp, reviewed: stamp, versions: [] });
       }
       const s = g ?? { name, paths };
@@ -277,22 +278,30 @@ function setForm(g?: Group) {
   const find = dlg.querySelector<HTMLInputElement>('#find')!,
     choices = dlg.querySelector<HTMLElement>('#choices')!;
   const summary = dlg.querySelector<HTMLElement>('#summary')!;
-  let pending = p.roots.length,
+  let all = false,
+    loaded = false,
+    start = p.roots[0];
+  const browse = dlg.querySelector<HTMLButtonElement>('#browse')!;
+  const scope = dlg.querySelector<HTMLButtonElement>('#scope')!;
+  let pending = 0,
     limit = 150;
   const problems: string[] = [];
   function info() {
     summary.textContent =
       chosen.size +
-      ' selected · ' +
-      catalog.size +
-      ' files' +
+      ' selected' +
+      (all ? ' · ' + catalog.size + ' files' : '') +
+      ([...chosen].some((path) => !p.roots.includes(catalog.get(path)!.root))
+        ? ' · New source folders will be linked when saved.'
+        : '') +
       (pending ? ' · Reading folders…' : '') +
       (problems.length ? ' · Incomplete scan: ' + problems.join(', ') : '');
   }
   function draw() {
     info();
     const query = find.value.toLowerCase();
-    const rows = [...catalog.keys()].filter((path) => path.toLowerCase().includes(query));
+    scope.textContent = all ? 'Show selected only' : 'Show project files';
+    const rows = [...(all ? catalog.keys() : chosen)].filter((path) => path.toLowerCase().includes(query));
     choices.innerHTML =
       rows
         .slice(0, limit)
@@ -305,13 +314,16 @@ function setForm(g?: Group) {
         ? '<button type="button">Show more</button>'
         : rows.length
           ? ''
-          : '<p>No matching files</p>');
+          : !all && !chosen.size
+            ? '<p>Use Browse files to select files in Windows. Hold Ctrl or Shift to select several.</p>'
+            : '<p>No matching files</p>');
     choices.onchange = (e) => {
       const box = e.target as HTMLInputElement;
       const path = rows[Number(box.value)];
       if (box.checked) chosen.add(path);
       else chosen.delete(path);
-      info();
+      if (all) info();
+      else draw();
     };
     const more = choices.querySelector('button');
     if (more)
@@ -325,17 +337,50 @@ function setForm(g?: Group) {
     limit = 150;
     draw();
   };
-  for (const root of p.roots)
-    inspect(root, null)
-      .then((report) => {
-        if (report.partial) problems.push(root);
-        for (const row of report.files) if (row.stamp) catalog.set(row.path, { root, stamp: row.stamp });
-      })
-      .catch(() => problems.push(root))
-      .finally(() => {
-        pending--;
-        draw();
-      });
+  const key = (path: string) => path.replaceAll('/', '\\').toLowerCase();
+  browse.onclick = async () => {
+    try {
+      const picked = await invoke<[string, string, Stamp][]>('browse_files', { start });
+      if (!picked.length) return;
+      const aliases = new Map([...catalog.keys(), ...p.files.map((f) => f.path)].map((path) => [key(path), path]));
+      for (const [path, folder, stamp] of picked) {
+        const canonical = aliases.get(key(path)) ?? path;
+        aliases.set(key(path), canonical);
+        const root =
+          p.files.find((f) => f.path === canonical)?.root ??
+          p.roots.find((r) => key(canonical).startsWith(key(r).replace(/\\$/, '') + '\\')) ??
+          folder;
+        catalog.set(canonical, { root, stamp });
+        chosen.add(canonical);
+        start = folder;
+      }
+      all = false;
+      find.value = '';
+      draw();
+    } catch (e) {
+      fail(e);
+    }
+  };
+  scope.onclick = () => {
+    all = !all;
+    find.value = '';
+    draw();
+    if (loaded || !all) return;
+    loaded = true;
+    pending = p.roots.length;
+    info();
+    for (const root of p.roots)
+      inspect(root, null)
+        .then((report) => {
+          if (report.partial) problems.push(root);
+          for (const row of report.files) if (row.stamp) catalog.set(row.path, { root, stamp: row.stamp });
+        })
+        .catch(() => problems.push(root))
+        .finally(() => {
+          pending--;
+          draw();
+        });
+  };
 }
 function go(p?: Project, s?: Group) {
   dlg.close();
@@ -373,7 +418,7 @@ async function linkRevit(f: Item) {
     'Link to Revit',
     options.length
       ? '<input id="filter" placeholder="Find a model or sheet"><div id="sheets"></div>'
-      : '<p>In Revit, choose Add-Ins → Scout → Link to Scout. Reopen this dialog to select a sheet.</p>',
+      : '<p>In Revit, choose Scout → Link to Scout. Reopen this dialog to select a sheet.</p>',
   );
   const filter = dlg.querySelector<HTMLInputElement>('#filter');
   function show() {

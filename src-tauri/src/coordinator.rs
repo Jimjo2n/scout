@@ -5,6 +5,21 @@ use std::{fs, path::{Path, PathBuf}, time::UNIX_EPOCH};
 fn data() -> PathBuf { local::folder().join("Coordinator") }
 
 #[tauri::command(async)]
+pub fn browse_files(handle: tauri::AppHandle, start: Option<PathBuf>) -> Outcome<Vec<(PathBuf,PathBuf,Stamp)>> {
+    use tauri_plugin_dialog::DialogExt;
+    let mut dialog = handle.dialog().file().set_title("Add files to set");
+    if let Some(dir) = start.filter(|p| p.is_dir()) {
+        dialog = dialog.set_directory(dir);
+    }
+    dialog.blocking_pick_files().unwrap_or_default().into_iter().map(|file| {
+        let path = file.into_path().map_err(text)?;
+        let folder = path.parent().ok_or("Missing folder")?.to_owned();
+        let info = stamp(&path).map_err(text)?;
+        Ok((path,folder,info))
+    }).collect()
+}
+
+#[tauri::command(async)]
 pub fn workspace() -> Outcome<String> {
     match fs::read_to_string(data().join("projects.json")) {
         Ok(json) => Ok(json),

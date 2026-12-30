@@ -44,6 +44,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             commands::pick_folder,
+            coordinator::browse_files,
             text_menu,
             commands::pick_pdf,
             commands::save_pdf,
