@@ -1,6 +1,6 @@
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo-motion-dark.svg"><img src="assets/brand/logo-motion.svg" width="300" alt="Scout"></picture></p>
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/motion/cover.png"><img src="assets/motion/cover.webp" width="1280" alt="Animation: a viewfinder moves across a table full of sheets, finds the one with a red corner and, as it frames it, becomes the S of Scout"></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/motion/cover.png"><img src="assets/motion/cover.webp" width="1280" alt="Animation: a viewfinder moves across a table full of sheets, finds the one with a red corner and, as it frames it, the sheet turns into the Scout logo: a lookout peeking over a drawing sheet"></picture>
 
 # Find what is missing before you deliver
 
