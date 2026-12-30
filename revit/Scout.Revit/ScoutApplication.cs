@@ -14,17 +14,24 @@ public sealed class ScoutApplication : IExternalApplication
     internal static readonly HashSet<string> Watched = new();
     public Result OnStartup(UIControlledApplication app)
     {
-        var panel = app.CreateRibbonPanel("Scout");
+        try {
+        try { app.CreateRibbonTab("Scout"); } catch (Autodesk.Revit.Exceptions.ArgumentException) { }
+        var panel = app.CreateRibbonPanel("Scout","Coordination");
         panel.AddItem(new PushButtonData("ScoutLink", "Link to\nScout", typeof(LinkCommand).Assembly.Location,
             typeof(LinkCommand).FullName!) {ToolTip="Share the sheet index with Scout locally. Monitor saves and syncs during this session."});
+        panel.AddItem(new PushButtonData("ScoutUpdate","Update\\nSheet",typeof(UpdateSheet).Assembly.Location,typeof(UpdateSheet).FullName!)
+            {ToolTip="Preview PDF and DWG destinations for the active sheet before replacing any file."});
         app.ControlledApplication.DocumentSaved += Saved;
         app.ControlledApplication.DocumentSynchronizedWithCentral += Synced;
+        } catch (Exception ex) { System.Diagnostics.Trace.WriteLine(ex); }
         return Result.Succeeded;
     }
     public Result OnShutdown(UIControlledApplication app)
     {
+        try {
         app.ControlledApplication.DocumentSaved -= Saved;
         app.ControlledApplication.DocumentSynchronizedWithCentral -= Synced;
+        } catch (Exception ex) { System.Diagnostics.Trace.WriteLine(ex); }
         Watched.Clear();
         return Result.Succeeded;
     }
@@ -42,14 +49,19 @@ public sealed class ScoutApplication : IExternalApplication
         try { Publish(doc,kind,false); }
         catch (Exception ex) { System.Diagnostics.Trace.WriteLine(ex.Message); }
     }
-    internal static int Publish(Document doc,string kind,bool start)
+    internal static string ModelId(Document doc)
     {
         var model=ModelReader.Reference(doc);
-        var key=model.CloudModel.Length>0 ? model.CloudProject+"/"+model.CloudModel : model.Path;
-        if(string.IsNullOrEmpty(key)) throw new InvalidOperationException("Save the project before linking.");
+        var identity=model.CloudModel.Length>0 ? model.CloudProject+"/"+model.CloudModel : model.Path;
+        if(string.IsNullOrEmpty(identity)) throw new InvalidOperationException("Save the project before linking.");
         using var hash=SHA256.Create();
-        var id=BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(key.ToUpperInvariant()))).Replace("-","");
+        return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(identity.ToUpperInvariant()))).Replace("-","");
+    }
+    internal static int Publish(Document doc,string kind,bool start)
+    {
+        var id=ModelId(doc);
         if (!start && !Watched.Contains(id)) return 0;
+        var model=ModelReader.Reference(doc);
         var dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Scout","Coordinator","revit");
         Directory.CreateDirectory(dir);
         var path=Path.Combine(dir,id+".json");
@@ -81,4 +93,5 @@ public sealed class LinkCommand : IExternalCommand
         } catch(Exception ex) { message=ex.Message; return Result.Failed; }
     }
 }
+
 

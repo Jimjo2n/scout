@@ -42,8 +42,19 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: dotnet test revit/Scout.Revit.Tests -c Release
-      - run: dotnet build revit/Scout.Revit -c Release
+      - shell: pwsh
+        run: |
+          foreach ($year in 2024,2025,2026) {
+            dotnet build revit/Scout.Revit -c Release -p:RevitVersion=$year -o "$env:RUNNER_TEMP/scout-$year"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            New-Item -ItemType Directory -Path "plugin/$year" -Force | Out-Null
+            foreach ($file in 'Scout.Revit.dll','Newtonsoft.Json.dll') {
+              Copy-Item "$env:RUNNER_TEMP/scout-$year/$file" "plugin/$year/"
+            }
+          }
+          Copy-Item revit/Install-Scout.ps1,revit/Scout.addin,revit/README.md,LICENSE plugin/
       - uses: actions/upload-artifact@v4
         with:
           name: Scout-Revit
-          path: revit/Scout.Revit/bin/Release
+          path: plugin
+

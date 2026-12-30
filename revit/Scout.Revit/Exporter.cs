@@ -118,7 +118,7 @@ public sealed class Exporter
         return result;
     }
 
-    private static PDFExportOptions Pdf(JObject options)
+    internal static PDFExportOptions Pdf(JObject options)
     {
         bool On(string name, bool otherwise) => options.Value<bool?>(name) ?? otherwise;
         return new PDFExportOptions
@@ -164,3 +164,4 @@ public sealed class Exporter
         return dwg;
     }
 }
+

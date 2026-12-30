@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>Scout</Name>
+    <Assembly>Scout\Scout.Revit.dll</Assembly>
+    <AddInId>6629AE69-4570-4242-84C0-247F9F749FB6</AddInId>
+    <FullClassName>Scout.Revit.ScoutApplication</FullClassName>
+    <VendorId>SCOT</VendorId>
+    <VendorDescription>Scout</VendorDescription>
+  </AddIn>
+</RevitAddIns>
