@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><style>@font-face{font-family:Archivo;src:url(../../web/fuente.ttf);font-weight:100 900;font-stretch:62% 125%}body{margin:0;background:#888}canvas{display:block;width:100vw}</style>
+<canvas id="c" width="1920" height="1080"></canvas><script src="engine.js"></script><script src="scenes.js"></script>
+<script>
+// Preview in the browser: index.html#compare
+async function ready(){for(const s of['semi-expanded','expanded','normal','condensed'])for(const p of[450,650,750,800])await document.fonts.load(p+' 20px Archivo');return Object.fromEntries(Object.entries(SCENES).map(([k,v])=>[k,v.dur]))}
+function frame(n,t){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';SCENES[n].f(t)}
+if(location.hash)ready().then(()=>{const n=location.hash.slice(1),f=m=>{frame(n,m/1000%SCENES[n].dur);requestAnimationFrame(f)};f(0)})
+</script>
