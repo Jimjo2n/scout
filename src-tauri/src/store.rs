@@ -48,7 +48,12 @@ pub struct Project {
     pub contacts: String,
     pub next_step: String,
     pub notes: String,
-    /// Relative to the shared folder, always with "/".
+    /// What the card shows. `None` follows what the team chose in Settings.
+    pub fields: Option<Vec<String>>,
+    /// Values of the fields that the team added.
+    pub extra: BTreeMap<String, String>,
+    /// Relative to the shared folder, always with "/". `ELSEWHERE` when it is outside: then
+    /// each computer keeps its own path.
     pub folder: String,
     pub groups: BTreeMap<String, Expectation>,
     pub edited: i64,
@@ -201,6 +206,58 @@ pub fn safe_relative(rel: &str) -> Option<String> {
         }
     }
     Some(if parts.is_empty() { ".".into() } else { parts.join("/") })
+}
+
+pub const ELSEWHERE: &str = "@elsewhere";
+
+/// The path of a folder inside another, written the way the team shares it. Windows does not
+/// tell capital letters apart, and the same folder can have two names, such as a drive and
+/// the server behind it.
+pub fn relative_to(base: &Path, path: &Path) -> Option<String> {
+    let inside = |base: &Path, path: &Path| {
+        let (mut base, mut path) = (base.components(), path.components());
+        for part in base.by_ref() {
+            let other = path.next()?;
+            if part.as_os_str().to_string_lossy().to_lowercase() != other.as_os_str().to_string_lossy().to_lowercase() {
+                return None;
+            }
+        }
+        safe_relative(&format!("./{}", path.as_path().to_string_lossy()))
+    };
+    inside(base, path).or_else(|| inside(&base.canonicalize().ok()?, &path.canonicalize().ok()?))
+}
+
+/// Where the files of a project are on this computer.
+pub fn project_base(root: &Path, project: &Project) -> PathBuf {
+    let own = if project.folder == ELSEWHERE { crate::local::read_places().remove(&project.id) } else { None };
+    own.unwrap_or_else(|| root.join(&project.folder))
+}
+
+/// A piece of information that a project card can have.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct CardField {
+    pub id: String,
+    pub label: String,
+    /// "line", "long", "date" or "status".
+    pub kind: String,
+    /// Whether new projects start with it.
+    pub shown: bool,
+}
+
+/// The team's choice of fields, the same for everyone.
+pub fn read_card(root: &Path) -> Vec<CardField> {
+    fs::read(root.join(DATA_FOLDER).join("card.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+pub fn save_card(root: &Path, mut card: Vec<CardField>) -> Outcome<()> {
+    for field in &mut card {
+        field.label = field.label.trim().into();
+        if field.label.is_empty() || field.id.is_empty() {
+            return Err("Every field needs a name.".into());
+        }
+    }
+    write_json(&root.join(DATA_FOLDER).join("card.json"), &card)
 }
 
 fn projects_folder(root: &Path) -> PathBuf {
@@ -359,7 +416,7 @@ pub fn hash_file(path: &Path) -> Outcome<String> {
 }
 
 pub fn save_version(root: &Path, project: &Project, rel: &str, note: &str, user: &str) -> Outcome<Version> {
-    let source = root.join(&project.folder).join(rel);
+    let source = project_base(root, project).join(rel);
     let mut input = fs::File::open(&source).map_err(|e| format!("The file could not be read: {e}"))?;
     let modified = millis(&input.metadata().map_err(text)?);
     let id = new_id();
@@ -438,7 +495,7 @@ pub fn deliver(
     if list::<Delivery>(root, &project.id).iter().any(|d| strip_accents(&d.name) == strip_accents(name)) {
         return Err(format!("There is already a delivery called {name}."));
     }
-    let base = root.join(&project.folder);
+    let base = project_base(root, project);
     let id = new_id();
     let folder = item_folder::<Delivery>(root, &project.id)?.join(&id);
     fs::create_dir_all(&folder).map_err(text)?;
@@ -597,5 +654,29 @@ mod tests {
         let exports = list::<Export>(root.path(), "0123456789ab");
         assert_eq!(exports.len(), 1);
         assert_eq!(exports[0].files.iter().filter(|f| f.error.is_some()).count(), 1);
+    }
+
+    #[test]
+    fn finds_a_folder_inside_another_whatever_its_capitals() {
+        let base = Path::new("/Team/Projects");
+        assert_eq!(relative_to(base, Path::new("/team/PROJECTS/A/B")).as_deref(), Some("A/B"));
+        assert_eq!(relative_to(base, base).as_deref(), Some("."));
+        assert_eq!(relative_to(base, Path::new("/team/projects 2/A")), None);
+        assert_eq!(relative_to(base, Path::new("/other")), None);
+    }
+
+    #[test]
+    fn the_card_is_shared_and_hiding_a_field_keeps_its_value() {
+        let dir = tempfile::tempdir().unwrap();
+        let field = CardField { id: "permit".into(), label: " Permit ".into(), kind: "line".into(), shown: true };
+        save_card(dir.path(), vec![field]).unwrap();
+        assert_eq!(read_card(dir.path())[0].label, "Permit");
+        assert!(save_card(dir.path(), vec![CardField::default()]).is_err());
+        let mut p = project(dir.path());
+        p.extra.insert("permit".into(), "42".into());
+        p.fields = Some(vec![]);
+        let saved = save_project(dir.path(), p, "ana").unwrap();
+        assert_eq!(saved.extra["permit"], "42");
+        assert_eq!(saved.fields, Some(vec![]));
     }
 }

@@ -88,8 +88,6 @@ static CODE: LazyLock<Regex> = LazyLock::new(|| {
 });
 static ONLY_CODE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^(?:[A-Z]{1,4}-)?[A-Z]{1,4}-?\d{2,3}[A-Z]?$").unwrap());
-static NUMBERED_FOLDER: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^(\d{2,4})\s*[.\-_]\s*(.+)$").unwrap());
 static NUMBER_PREFIX: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^\d{1,3}\s*[.\-_]\s*").unwrap());
 static RANGE: LazyLock<Regex> = LazyLock::new(|| {
@@ -460,57 +458,7 @@ fn days(gap: i64) -> String {
     }
 }
 
-#[derive(Debug, PartialEq, Serialize)]
-pub struct Candidate {
-    pub number: String,
-    pub name: String,
-    pub client: String,
-    pub folder: String,
-}
-
 /// Looks for folders such as "101. NORTH BUILDING" that contain a drawings folder.
-/// Goes level by level, so on a drive with thousands of folders the nearest ones are found
-/// before the time is up.
-pub fn find_projects(root: &Path) -> Vec<Candidate> {
-    let start = std::time::Instant::now();
-    let mut out: Vec<Candidate> = Vec::new();
-    let mut waiting = std::collections::VecDeque::from([(String::new(), 0)]);
-    while let Some((rel, level)) = waiting.pop_front() {
-        if out.len() >= 1000 || start.elapsed().as_secs() >= 20 {
-            break;
-        }
-        let Ok(entries) = std::fs::read_dir(root.join(&rel)) else { continue };
-        let mut names: Vec<String> = entries
-            .flatten()
-            .filter(|e| e.path().is_dir())
-            .map(|e| e.file_name().to_string_lossy().to_string())
-            .filter(|n| !n.starts_with(['.', '$']) && n != DATA_FOLDER)
-            .collect();
-        names.sort();
-        if let Some(found) = NUMBERED_FOLDER.captures(last(&rel)) {
-            let drawings = names.iter().any(|n| {
-                let n = n.to_uppercase();
-                ["PLANOS", "DRAWINGS", "SHEETS"].iter().any(|w| n.contains(w))
-            });
-            if drawings {
-                let client = parent(&rel);
-                out.push(Candidate {
-                    number: found[1].into(),
-                    name: found[2].trim().into(),
-                    client: if client == "." { String::new() } else { last(client).into() },
-                    folder: rel,
-                });
-                continue;
-            }
-        }
-        if level < 6 {
-            waiting.extend(names.into_iter().map(|n| (if rel.is_empty() { n } else { format!("{rel}/{n}") }, level + 1)));
-        }
-    }
-    out.sort_by(|a, b| a.folder.cmp(&b.folder));
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -597,17 +545,6 @@ mod tests {
         wanted.get_mut(set).unwrap().model_changed = Some(NOON + 3_600_000);
         assert_eq!(kinds(&scan(base, &wanted).groups[0].sheets[0].warnings), [Kind::Behind]);
         assert!(!scan(&base.join("nope"), &wanted).error.is_empty());
-    }
-
-    #[test]
-    fn suggests_project_folders() {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::create_dir_all(dir.path().join("CLIENT ONE/101. NORTH BUILDING/03. PLANOS")).unwrap();
-        std::fs::create_dir_all(dir.path().join("CLIENT ONE/102. NOTHING")).unwrap();
-        let found = find_projects(dir.path());
-        assert_eq!(found.len(), 1);
-        assert_eq!(found[0].folder, "CLIENT ONE/101. NORTH BUILDING");
-        assert_eq!((found[0].number.as_str(), found[0].client.as_str()), ("101", "CLIENT ONE"));
     }
 
     #[test]

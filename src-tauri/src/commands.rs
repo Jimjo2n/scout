@@ -2,8 +2,8 @@
 
 use crate::local::{self, Change, Settings, Visit};
 use crate::platform::{self, CloudFolder};
-use crate::scan::{self, Candidate, FileInfo, Scan};
-use crate::store::{self, text, Delivery, Export, FileSet, Item, Outcome, Project, Todo, Version};
+use crate::scan::{self, FileInfo, Scan};
+use crate::store::{self, text, CardField, Delivery, Export, FileSet, Item, Outcome, Project, Todo, Version};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -55,7 +55,7 @@ impl App {
     fn file(&self, id: &str, rel: &str) -> Outcome<PathBuf> {
         let (root, project) = self.project(id)?;
         let rel = store::safe_relative(rel).ok_or("Invalid path.")?;
-        let path = root.join(&project.folder).join(rel);
+        let path = store::project_base(&root, &project).join(rel);
         if path.exists() { Ok(path) } else { Err("The file is no longer in the folder.".into()) }
     }
 
@@ -107,6 +107,8 @@ pub struct Status {
     /// `None` when the shared folder is local or on a server.
     cloud: Option<Cloud>,
     projects: Vec<Project>,
+    /// The fields the team chose for the project cards.
+    card: Vec<CardField>,
 }
 
 #[tauri::command(async)]
@@ -117,6 +119,7 @@ pub fn status(app: State<App>) -> Status {
     projects.sort_by_key(|p| scan::strip_accents(&p.name));
     // Outside the literal: a lock taken in one of its fields is held until the whole of it is built.
     let cloud = app.cloud();
+    let card = app.root().map(|r| store::read_card(&r)).unwrap_or_default();
     Status {
         version: crate::update::VERSION,
         updated_to: app.updated_to.lock().unwrap().clone(),
@@ -125,6 +128,7 @@ pub fn status(app: State<App>) -> Status {
         problem: root.err().unwrap_or_default(),
         cloud,
         projects,
+        card,
     }
 }
 
@@ -194,29 +198,44 @@ pub fn pick_folder(handle: AppHandle, title: String, start: Option<String>) -> O
     dialog.blocking_pick_folder()?.into_path().ok().map(|p| p.to_string_lossy().into())
 }
 
-/// Turns a full path into one relative to the shared folder.
+/// The path relative to the shared folder, or `None` when it is outside.
 #[tauri::command(async)]
-pub fn relative_folder(app: State<App>, path: String) -> Outcome<String> {
-    let root = app.root()?;
-    let rel = Path::new(&path)
-        .strip_prefix(&root)
-        .map_err(|_| format!("Choose a folder inside {}.", root.display()))?;
-    let rel = rel.to_string_lossy().replace('\\', "/");
-    Ok(if rel.is_empty() { ".".into() } else { rel })
+pub fn relative_folder(app: State<App>, path: String) -> Outcome<Option<String>> {
+    Ok(store::relative_to(&app.root()?, Path::new(&path)))
+}
+
+/// The path relative to a project, or `None` when it is outside.
+#[tauri::command(async)]
+pub fn folder_in_project(app: State<App>, project: String, path: String) -> Outcome<Option<String>> {
+    let (root, project) = app.project(&project)?;
+    Ok(store::relative_to(&store::project_base(&root, &project), Path::new(&path)))
 }
 
 #[tauri::command(async)]
-pub fn find_projects(app: State<App>) -> Outcome<Vec<Candidate>> {
-    let root = app.root()?;
-    let known: Vec<String> = store::read_projects(&root).into_values().map(|p| p.folder.to_lowercase()).collect();
-    let mut found = scan::find_projects(&root);
-    found.retain(|c| !known.contains(&c.folder.to_lowercase()));
-    Ok(found)
+pub fn save_card(app: State<App>, card: Vec<CardField>) -> Outcome<()> {
+    store::save_card(&app.root()?, card)
 }
 
+/// `path` is the folder the person just chose, if they did. One outside the shared folder is
+/// accepted: this computer remembers it and everyone else chooses theirs.
 #[tauri::command(async)]
-pub fn save_project(app: State<App>, project: Project) -> Outcome<Project> {
-    store::save_project(&app.root()?, project, &app.user)
+pub fn save_project(app: State<App>, mut project: Project, path: Option<String>) -> Outcome<Project> {
+    let root = app.root()?;
+    let path = path.filter(|p| !p.is_empty()).map(PathBuf::from);
+    if let Some(path) = &path {
+        if !path.is_absolute() || !path.is_dir() {
+            return Err("That folder does not exist on this computer.".into());
+        }
+        project.folder = store::relative_to(&root, path).unwrap_or_else(|| store::ELSEWHERE.into());
+    }
+    if project.folder.is_empty() {
+        return Err("Choose the project folder.".into());
+    }
+    let project = store::save_project(&root, project, &app.user)?;
+    if let Some(path) = &path {
+        local::write_place(&project.id, Some(path.as_path()).filter(|_| project.folder == store::ELSEWHERE))?;
+    }
+    Ok(project)
 }
 
 #[tauri::command]
@@ -228,6 +247,8 @@ pub fn parse_expected(list: String) -> Vec<String> {
 #[serde(rename_all = "camelCase")]
 pub struct ProjectView {
     project: Project,
+    /// The folder of the project on this computer.
+    path: String,
     scan: Scan,
     todos: Vec<Todo>,
     sets: Vec<FileSet>,
@@ -243,8 +264,12 @@ pub struct ProjectView {
 #[tauri::command(async)]
 pub fn view_project(app: State<App>, id: String) -> Outcome<ProjectView> {
     let (root, project) = app.project(&id)?;
-    let base = root.join(&project.folder);
-    let scan = scan::scan(&base, &project.groups);
+    let base = store::project_base(&root, &project);
+    let mut scan = scan::scan(&base, &project.groups);
+    if project.folder == store::ELSEWHERE && !scan.error.is_empty() {
+        scan.error = "This project is outside the shared folder. Choose where it is on this computer.".into();
+    }
+    let path = base.to_string_lossy().into_owned();
     let by_date = |a: i64, b: i64| b.cmp(&a);
     let mut todos = store::list::<Todo>(&root, &id);
     todos.sort_by_key(|t| (t.done, t.at));
@@ -279,7 +304,7 @@ pub fn view_project(app: State<App>, id: String) -> Outcome<ProjectView> {
     };
     let changes = if visit.at == 0 { vec![] } else { visit.changes(&scan) };
     app.scans.lock().unwrap().insert(id, scan.clone());
-    Ok(ProjectView { project, scan, todos, sets, versions, deliveries, exports, differs, changes, seen_at: visit.at })
+    Ok(ProjectView { project, path, scan, todos, sets, versions, deliveries, exports, differs, changes, seen_at: visit.at })
 }
 
 fn differs(app: &App, base: &Path, file: &FileInfo, version: &Version) -> bool {
@@ -303,7 +328,7 @@ fn differs(app: &App, base: &Path, file: &FileInfo, version: &Version) -> bool {
 #[tauri::command(async)]
 pub fn mark_seen(app: State<App>, id: String) -> Outcome<()> {
     let (root, project) = app.project(&id)?;
-    let scan = scan::scan(&root.join(&project.folder), &project.groups);
+    let scan = scan::scan(&store::project_base(&root, &project), &project.groups);
     if !scan.error.is_empty() {
         return Err(scan.error);
     }

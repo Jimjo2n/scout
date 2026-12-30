@@ -79,8 +79,14 @@ try {
   }
   await step('add', async () => {
     await page.click('[data-do=add-project]');
-    await page.waitForSelector('.check');
-    for (const box of await page.$$('.check input')) await box.check();
+    // The window that chooses folders belongs to Windows, so the test writes its answer.
+    // Windows does not tell capital letters apart, and neither should Scout.
+    await page.evaluate((path) => {
+      for (const id of ['f-folder', 'f-path']) document.getElementById(id).value = path;
+    }, join(root, '101. NORTH CLINIC').toUpperCase());
+    await page.fill('dialog [name=name]', 'NORTH CLINIC');
+    await page.click('fieldset label:has-text("Client")');
+    await page.fill('dialog [name="value:client"]', 'Client one');
     await page.click('dialog .main');
     await page.waitForSelector('.stack .alert:has-text("behind")');
   });
@@ -151,6 +157,20 @@ try {
     await sleep(500);
     assert(await page.evaluate(() => document.documentElement.hasAttribute('data-still')));
     assert.equal(JSON.parse(readFileSync(join(data, 'settings.json'), 'utf8')).animations, false);
+  });
+  await step('outside', async () => {
+    const outside = join(base, 'elsewhere', '205. LAKE HOUSE');
+    mkdirSync(outside, { recursive: true });
+    writeFileSync(join(outside, 'E01 - PLAN.pdf'), sheet({ code: 'E01', name: 'PLAN', date: new Date() }), 'latin1');
+    await page.keyboard.press('Escape');
+    await page.click('[data-do=add-project]');
+    await page.evaluate((path) => {
+      for (const id of ['f-folder', 'f-path']) document.getElementById(id).value = path;
+    }, outside);
+    await page.fill('dialog [name=name]', 'LAKE HOUSE');
+    await page.click('dialog .main');
+    await page.click('.stack:has-text("LAKE HOUSE")');
+    await page.waitForSelector('.sheet .paper img');
   });
   const projects = join(root, '_SCOUT', 'projects');
   assert(readdirSync(projects).some((p) => existsSync(join(projects, p, 'deliveries'))), 'the delivery was not shared');

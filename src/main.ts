@@ -1,7 +1,8 @@
 // Starts the window and answers every click. Buttons say what they do in `data-do`,
 // as "action:argument:argument".
 import { api, type Group, type ProjectView } from './api';
-import { addProjects, home, projectDialog, search, settingsDialog, setup } from './home';
+import { cardDialog, projectDialog, projectFolderChosen } from './card';
+import { home, search, settingsDialog, setup } from './home';
 import { curtain, fly, frame, setAnimations, look } from './motion';
 import { fillPreviews } from './preview';
 import { currentGroup, currentSheet, fileLines, panel, project } from './project';
@@ -138,12 +139,12 @@ const ACTIONS: Record<string, Run> = {
   'pick-root': async () => { const path = await api.pickFolder('Shared folder'); if (path) await chooseRoot(path); },
   'change-root': async () => { const path = await api.pickFolder('Shared folder', state.status!.settings.root); if (path) { closeDialog(); await chooseRoot(path); } },
   settings: () => settingsDialog(),
+  card: () => cardDialog(() => void refreshStatus().then(() => draw(true)).catch(fail)),
   archived: () => { state.showArchived = !state.showArchived; draw(true); },
-  'add-project': () => addProjects(() => void afterAdding().catch(fail)),
-  'add-by-hand': () => projectDialog({}, () => void afterAdding().catch(fail)),
+  'add-project': () => projectDialog({}, '', () => void afterAdding().catch(fail)),
   'pick-project-folder': async () => {
     const path = await api.pickFolder('Project folder', state.status!.settings.root);
-    if (path) $<HTMLInputElement>('#f-folder')!.value = await api.relativeFolder(path);
+    if (path) await projectFolderChosen(path);
   },
   project: ([p], element) => openProject(p, 'check', $('.cover', element)),
   'project-tab': ([p, tab]) => openProject(p, tab as Tab),
@@ -189,7 +190,7 @@ const ACTIONS: Record<string, Run> = {
   },
   'group-settings': ([key]) => { const v = view()!; groupSettings(v, v.scan.groups.find((g) => g.key === key) ?? currentGroup(v)!); },
   'todo-about': ([code]) => { state.about = code; goTab('redline'); $('#f-text')?.focus(); },
-  'edit-project': () => projectDialog(view()!.project, () => void refreshStatus().then(() => reload()).catch(fail)),
+  'edit-project': () => projectDialog(view()!.project, view()!.path, () => void refreshStatus().then(() => reload()).catch(fail)),
   seen: async () => { await api.markSeen(id()); await reload(); },
 
   // Gather
@@ -219,12 +220,11 @@ const ACTIONS: Record<string, Run> = {
   'set-folder': async ([s]) => {
     const v = view()!;
     const set = v.sets.find((x) => x.id === s)!;
-    const folder = await api.pickFolder('Folder to include', `${state.status!.settings.root}/${v.project.folder}`);
+    const folder = await api.pickFolder('Folder to include', v.path);
     if (!folder) return;
-    const rel = await api.relativeFolder(folder);
-    const base = v.project.folder;
-    if (rel !== base && !rel.startsWith(`${base}/`)) throw new Error('Choose a folder inside this project.');
-    await api.saveSet(id(), { ...set, folders: [...new Set([...set.folders, rel === base ? '.' : rel.slice(base.length + 1)])] });
+    const rel = await api.folderInProject(v.project.id, folder);
+    if (rel === null) throw new Error('Choose a folder inside this project.');
+    await api.saveSet(id(), { ...set, folders: [...new Set([...set.folders, rel])] });
     await reload();
   },
   'remove-set': ([s]) => {

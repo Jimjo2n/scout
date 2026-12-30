@@ -83,8 +83,11 @@ export function toast(text: string, bad = false) {
   const box = $('#toast')!;
   box.textContent = text;
   box.classList.toggle('bad', bad);
+  // Opened again each time so that it stays above any dialog.
+  if (box.matches(':popover-open')) box.hidePopover();
+  box.showPopover();
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => (box.textContent = ''), bad ? 9000 : 4500);
+  toastTimer = window.setTimeout(() => { box.textContent = ''; box.hidePopover(); }, bad ? 9000 : 4500);
 }
 export const fail = (error: unknown) => toast(error instanceof Error ? error.message : String(error), true);
 

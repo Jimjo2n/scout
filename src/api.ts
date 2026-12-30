@@ -45,6 +45,14 @@ export interface Expectation {
   modelChanged: number | null;
   modelChangedBy: string;
 }
+export const ELSEWHERE = '@elsewhere';
+export interface CardField {
+  id: string;
+  label: string;
+  kind: 'line' | 'long' | 'date' | 'status';
+  /** Whether new projects start with it. */
+  shown: boolean;
+}
 export interface Project {
   id: string;
   number: string;
@@ -56,6 +64,10 @@ export interface Project {
   contacts: string;
   nextStep: string;
   notes: string;
+  /** What the card shows. Null follows what the team chose in Settings. */
+  fields: string[] | null;
+  extra: Record<string, string>;
+  /** `ELSEWHERE` when it is outside the shared folder. */
   folder: string;
   groups: Record<string, Expectation>;
   edited: number;
@@ -120,6 +132,8 @@ export interface Change {
 }
 export interface ProjectView {
   project: Project;
+  /** The folder of the project on this computer. */
+  path: string;
   scan: Scan;
   todos: Todo[];
   sets: FileSet[];
@@ -135,16 +149,11 @@ export interface Status {
   updatedTo: string;
   user: string;
   settings: { root: string; animations: boolean };
+  card: CardField[];
   problem: string;
   /** Null when the shared folder is local or on a server. */
   cloud: { name: string; running: boolean | null } | null;
   projects: Project[];
-}
-export interface Candidate {
-  number: string;
-  name: string;
-  client: string;
-  folder: string;
 }
 export interface Found {
   project: string;
@@ -167,9 +176,10 @@ export const api = {
   setRoot: (path: string) => invoke<void>('set_root', { path }),
   setAnimations: (on: boolean) => invoke<void>('set_animations', { on }),
   pickFolder: (title: string, start?: string) => invoke<string | null>('pick_folder', { title, start }),
-  relativeFolder: (path: string) => invoke<string>('relative_folder', { path }),
-  findProjects: () => invoke<Candidate[]>('find_projects'),
-  saveProject: (project: Partial<Project>) => invoke<Project>('save_project', { project }),
+  relativeFolder: (path: string) => invoke<string | null>('relative_folder', { path }),
+  folderInProject: (project: string, path: string) => invoke<string | null>('folder_in_project', { project, path }),
+  saveCard: (card: CardField[]) => invoke<void>('save_card', { card }),
+  saveProject: (project: Partial<Project>, path = '') => invoke<Project>('save_project', { project, path }),
   parseExpected: (list: string) => invoke<string[]>('parse_expected', { list }),
   view: (id: string) => invoke<ProjectView>('view_project', { id }),
   markSeen: (id: string) => invoke<void>('mark_seen', { id }),

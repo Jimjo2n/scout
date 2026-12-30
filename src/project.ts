@@ -1,5 +1,7 @@
 // A project: six tabs, one for each thing Scout answers. The yellow panel always offers
 // the tool that fits the moment.
+import { shownFields, valueOf } from './card';
+import { ELSEWHERE } from './api';
 import { EYES } from './motion';
 import type { Export, FileInfo, Group, ProjectView, Sheet } from './api';
 import { LOGO, trust } from './home';
@@ -111,10 +113,7 @@ const PAGES: Record<Tab, (v: ProjectView) => string> = {
 
   resume(v) {
     const p = v.project;
-    const facts: [string, string][] = [
-      ['What it is', p.about], ['Status', p.status], ['Who is in charge', p.owner],
-      ['Contacts', p.contacts], ['Next step', p.nextStep], ['Notes', p.notes],
-    ];
+    const facts = shownFields(p).map((f) => [f.label, valueOf(p, f.id) || (f.kind === 'status' ? 'Active' : '')]);
     const verbs = { added: 'arrived', changed: 'changed', removed: 'was removed' };
     const events = [
       ...v.changes.map((c) => ({ at: c.at, text: `${baseName(c.rel)} ${verbs[c.kind]}`, by: '', fresh: true })),
@@ -124,7 +123,7 @@ const PAGES: Record<Tab, (v: ProjectView) => string> = {
       ...v.todos.map((t) => ({ at: t.at, text: `To-do added: “${t.text}”`, by: t.by, fresh: false })),
       ...v.todos.filter((t) => t.done).map((t) => ({ at: t.doneAt, text: `To-do resolved: “${t.text}”`, by: t.doneBy, fresh: false })),
     ].map((e) => ({ ...e, fresh: e.fresh || (e.at > v.seenAt && e.by !== state.status!.user) })).sort((a, b) => b.at - a.at);
-    return `<dl class="card enter">${facts.map(([name, value], i) => `<div style="--k:${i}"><dt>${name}</dt><dd class="${value ? '' : 'empty'}">${esc(value) || 'Not written yet'}</dd></div>`).join('')}</dl>
+    return `${facts.length ? `<dl class="card enter">${facts.map(([name, value], i) => `<div style="--k:${i}"><dt>${name}</dt><dd class="${value ? '' : 'empty'}">${esc(value) || 'Not written yet'}</dd></div>`).join('')}</dl>` : ''}
       <h2>History</h2>${events.length ? `<div class="events enter">${events.slice(0, 150).map((e, i) => `<div class="event ${e.fresh ? 'fresh' : ''}" style="--k:${Math.min(i, 20)}"><b>${esc(e.text)}</b><br>${when(e.at)}${e.by ? `, ${esc(e.by)}` : ''}</div>`).join('')}</div>` : '<p>Changes will appear here from now on.</p>'}`;
   },
 };
@@ -212,12 +211,12 @@ const PANELS: Record<Tab, (v: ProjectView) => string> = {
 
   resume(v) {
     const p = v.project;
-    const facts = [p.about, p.owner, p.contacts, p.nextStep];
+    const facts = shownFields(p).map((f) => valueOf(p, f.id) || (f.kind === 'status' ? 'Active' : ''));
     const written = facts.filter(Boolean).length;
     const n = v.changes.length;
     return `<p class="top">Since your last visit</p><div class="big">${n}</div><p class="say">${n ? `${n === 1 ? 'file' : 'files'} changed.` : 'You have seen everything.'}</p>
       <div class="tools">${n ? button('seen', 'done', 'Mark as seen', 'main wide') : ''}${button('edit-project', 'pen', written === facts.length ? 'Edit card' : 'Complete the card', n ? 'wide' : 'main wide')}</div>
-      <div class="foot"><p><b>${written} of ${facts.length} written</b><br>${written === facts.length ? 'Someone else can carry on from here.' : 'What it is, who is in charge, contacts and next step let someone else carry on.'}</p>${p.edited ? `<p>Edited ${when(p.edited)}, ${esc(p.editedBy)}</p>` : ''}</div>`;
+      <div class="foot"><p>${facts.length ? `<b>${written} of ${facts.length} written</b><br>${written === facts.length ? 'Nothing is missing on this card.' : 'What is missing would help someone else carry on.'}` : '<b>Only the name and the folder</b><br>Edit the card to add who is in charge, the next step or anything else.'}</p>${p.edited ? `<p>Edited ${when(p.edited)}, ${esc(p.editedBy)}</p>` : ''}</div>`;
   },
 };
 
@@ -228,7 +227,7 @@ export function project(v: ProjectView): string {
     || (v.scan.unreadable ? `${plural(v.scan.unreadable, 'folder')} could not be read, so something may be missing here.` : '')
     || (v.scan.truncated ? 'This folder has too many files. Scout shows only the first 60,000.' : '');
   return `<div class="project"><section class="table"><div class="bar"><button class="plain" data-do="home" aria-label="All projects">${LOGO}</button><button class="plain" data-do="home">All projects</button>${trust(v.scan.at)}</div>
-    <h1>${esc(v.project.name)}</h1>${notice ? `<p class="notice">${esc(notice)}</p>` : ''}
+    <h1>${esc(v.project.name)}</h1>${notice ? `<p class="notice">${esc(notice)}${v.project.folder === ELSEWHERE && v.scan.error ? ` ${button('edit-project', 'folder', 'Choose folder')}` : ''}</p>` : ''}
     <div class="tabs" role="tablist">${TABS.map((t) => { const n = t.count(v); return `<button role="tab" aria-selected="${t.tab === state.tab}" data-do="tab:${t.tab}">${icon(t.icon)}<span>${t.name}</span>${n ? `<em>${n}</em>` : ''}</button>`; }).join('')}</div>
     <main class="page">${PAGES[state.tab](v)}</main></section><aside class="panel change">${panel(v)}</aside></div>`;
 }

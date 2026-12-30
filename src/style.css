@@ -271,13 +271,30 @@ dialog::backdrop { background: #16143a99; }
 dialog form { display: grid; gap: 18px; }
 dialog h2 { font-size: 30px; }
 dialog .row:has(> input) { flex-wrap: nowrap; }
+dialog .row > input { min-width: 0; flex: 1; }
+dialog .row > button, dialog .row > select { flex: none; width: auto; }
+dialog [hidden] { display: none; }
+.hint:empty { display: none; }
+.hint { margin-top: 8px; font-size: 14px; }
+fieldset { border: 0; border-top: 3px solid var(--ink); padding: 14px 0 0; margin: 0; }
+legend { font-weight: 650; padding: 0 10px 0 0; }
+fieldset .chips { margin: 0; gap: 8px; }
+fieldset .chips label { cursor: pointer; }
+fieldset .chips input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; }
+fieldset .chips span { display: block; border: 2px solid var(--violet); color: var(--violet); padding: 6px 12px; font-weight: 650; transition: background .2s, color .2s, transform .2s var(--ease); }
+fieldset .chips span::before { content: "+ "; }
+fieldset .chips input:checked + span { background: var(--violet); color: var(--white); }
+fieldset .chips input:checked + span::before { content: "✓ "; }
+fieldset .chips label:hover span { transform: translate(-2px, -2px); }
+fieldset .chips input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.card-field { display: flex; gap: 12px; align-items: center; }
+.card-field input[type=checkbox] { width: 22px; height: 22px; min-height: 0; accent-color: var(--violet); flex: none; }
+.card-field input[type=text] { flex: 1; min-width: 0; }
 .problem { color: var(--red-on-yellow); font-weight: 650; }
 .problem:empty { display: none; }
 .scroll { max-height: 42vh; overflow: auto; display: grid; gap: 8px; }
-.check { display: flex; gap: 14px; align-items: center; background: var(--white); padding: 11px 14px; }
-.check input { width: 22px; height: 22px; min-height: 0; accent-color: var(--violet); flex: none; }
-.check b, .check small, .switch b, .switch small { display: block; font-weight: 650; }
-.check small, .switch small { font-weight: 400; }
+.switch b, .switch small { display: block; font-weight: 650; }
+.switch small { font-weight: 400; }
 .path { overflow-wrap: anywhere; margin: 4px 0 12px; }
 .switch { display: flex; gap: 16px; align-items: center; cursor: pointer; font-size: 16px; }
 .switch input { position: absolute; opacity: 0; width: 1px; }
@@ -286,7 +303,7 @@ dialog .row:has(> input) { flex-wrap: nowrap; }
 .switch input:checked + i { background: var(--violet); }
 .switch input:checked + i::after { transform: translateX(28px); background: var(--white); }
 .switch input:focus-visible + i { outline: 3px solid var(--ink); outline-offset: 3px; }
-#toast { position: fixed; bottom: 104px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--white); border: 2px solid var(--yellow); padding: 12px 18px; width: max-content; max-width: 80vw; z-index: 30; overflow-wrap: anywhere; }
+#toast { position: fixed; inset: auto auto 104px 50%; margin: 0; transform: translateX(-50%); background: var(--ink); color: var(--white); border: 2px solid var(--yellow); padding: 12px 18px; width: max-content; max-width: 80vw; z-index: 30; overflow-wrap: anywhere; }
 #toast.bad { background: var(--red); border-color: var(--white); }
 #toast:empty { display: none; }
 .flying { position: fixed; z-index: 20; background: var(--white); border: 3px solid var(--ink); pointer-events: none; transform-origin: 0 0; }

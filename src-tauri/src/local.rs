@@ -98,6 +98,23 @@ pub fn write_visit(project: &str, visit: &Visit) -> Outcome<()> {
     replace_file(&visit_path(project), &serde_json::to_vec(visit).map_err(text)?)
 }
 
+/// Projects whose folder is outside the shared one, by project. Only for this computer.
+pub fn read_places() -> BTreeMap<String, PathBuf> {
+    std::fs::read(folder().join("places.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+pub fn write_place(project: &str, place: Option<&Path>) -> Outcome<()> {
+    let mut places = read_places();
+    let before = match place {
+        Some(place) => places.insert(project.into(), place.into()),
+        None => places.remove(project),
+    };
+    if before.as_deref() == place {
+        return Ok(());
+    }
+    replace_file(&folder().join("places.json"), &serde_json::to_vec_pretty(&places).map_err(text)?)
+}
+
 /// A preview is tied to the size and date of the file, so it never shows an old sheet.
 pub fn preview_path(file: &Path, size: u64, modified: i64) -> PathBuf {
     let key = format!("2|{}|{size}|{modified}", file.display());

@@ -1,9 +1,10 @@
 // First screen: one stack of sheets for each project. What needs attention sticks out in red.
+import { shownFields, valueOf } from './card';
 import { EYES } from './motion';
 import logo from './assets/logo.svg?raw';
 import { api, type Found, type Project } from './api';
 import { counts, state } from './state';
-import { $, actions, ago, area, ask, button, esc, field, icon, plural, toast, when } from './ui';
+import { $, ago, ask, button, esc, icon, plural, when } from './ui';
 
 export const LOGO = logo;
 
@@ -54,7 +55,7 @@ function stack(project: Project, order: number): string {
   const news = v?.changes.length ? `${plural(v.changes.length, 'change')} since your last visit` : '';
   return `<button class="stack" data-do="project:${project.id}">
     <svg viewBox="-2 -4 318 ${lift + 166}" aria-hidden="true">${drawn}<rect class="cover" x="0" y="${lift}" width="232" height="160"/><text x="18" y="${lift + 136}" font-size="${size}">${esc(big)}</text></svg>
-    <b>${esc(project.name)}</b><span>${esc([project.number, project.client].filter(Boolean).join(', '))}</span>
+    <b>${esc(project.name)}</b><span>${esc(shownFields(project).filter((f) => f.id === 'number' || f.id === 'client').map((f) => valueOf(project, f.id)).filter(Boolean).join(', '))}</span>
     <span class="alert">${esc(v?.scan.error || parts.join(', '))}</span><span>${news}</span></button>`;
 }
 
@@ -111,48 +112,13 @@ export async function setup(): Promise<string> {
     ${button('pick-root', 'folder', 'Choose another folder', options.length ? '' : 'main')}</main></div>`;
 }
 
-export function projectDialog(project: Partial<Project>, saved: (p: Project) => void) {
-  const fresh = !project.id;
-  const statuses = ['Active', 'On hold', 'Delivered', 'Archived'];
-  ask(
-    `<h2>${fresh ? 'Add project' : 'Project card'}</h2>
-     <div class="pair">${field('name', 'Name', project.name, 'required')}${field('number', 'Number', project.number)}</div>
-     <div class="pair">${field('client', 'Client', project.client)}<label>Status<select name="status" id="f-status">${statuses.map((s) => `<option ${s === (project.status || 'Active') ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div>
-     <label>Folder, inside the shared one<span class="row"><input name="folder" id="f-folder" value="${esc(project.folder)}" required readonly>${button('pick-project-folder', 'folder', 'Choose')}</span></label>
-     ${area('about', 'What it is', project.about)}
-     <div class="pair">${field('owner', 'Who is in charge', project.owner ?? '')}${field('nextStep', 'Next step', project.nextStep)}</div>
-     ${area('contacts', 'Contacts', project.contacts)}${area('notes', 'Notes', project.notes)}${actions(fresh ? 'Add project' : 'Save')}`,
-    async (data) => {
-      const values = Object.fromEntries([...data].map(([k, v]) => [k, String(v)]));
-      saved(await api.saveProject({ ...project, ...values }));
-    },
-  );
-}
-
-export async function addProjects(done: () => void) {
-  ask('<h2>Add project</h2><p>Looking for project folders.</p>');
-  const list = await api.findProjects();
-  if (!list.length) return projectDialog({}, done);
-  ask(
-    `<h2>Add project</h2><p>These folders look like projects. Choose the ones you want.</p>
-     <div class="scroll">${list.map((c, i) => `<label class="check"><input type="checkbox" name="pick" value="${i}"><span><b>${esc(c.name)}</b><small>${esc([c.number, c.client].filter(Boolean).join(', '))}</small></span></label>`).join('')}</div>
-     <p><button type="button" class="plain" data-do="add-by-hand"><u>Choose a folder by hand</u></button></p>${actions('Add')}`,
-    async (data) => {
-      const picks = data.getAll('pick').map((i) => list[Number(i)]);
-      if (!picks.length) throw new Error('Choose at least one folder.');
-      for (const pick of picks) await api.saveProject(pick);
-      toast(`${plural(picks.length, 'project')} added.`);
-      done();
-    },
-  );
-}
-
 export function settingsDialog() {
   const { settings, version } = state.status!;
   ask(
     `<h2>Settings</h2>
      <label class="switch"><input type="checkbox" id="animations" ${settings.animations ? 'checked' : ''}><i></i><span><b>Animations</b><small>Turn them off for a still interface. Nothing else changes.</small></span></label>
      <div><b>Shared folder</b><p class="path">${esc(settings.root)}</p>${button('change-root', 'folder', 'Change folder')}</div>
+     <div><b>Project cards</b><p>Choose what information each project has.</p>${button('card', 'pen', 'Choose fields')}</div>
      <p><small>Scout ${esc(version)}. Free software under GPL v3. PDF engine: PDFium and EmbedPDF.</small></p>
      <div class="row end"><button type="submit" class="main">Done</button></div>`,
   );

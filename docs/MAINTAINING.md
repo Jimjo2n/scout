@@ -30,6 +30,7 @@ To try it without touching real projects, create invented ones with `node tests/
 | `src-tauri/src/update.rs`, `platform.rs` | Updates, installation and Windows functions |
 | `src-tauri/src/commands.rs` | What the window can ask for |
 | `src/home.ts`, `project.ts`, `viewer.ts` | The three screens |
+| `src/card.ts` | The project card: ready-made fields, what each project shows and the team's own fields. Shared in `_SCOUT/card.json` |
 | `src/pdf.worker.ts`, `marks.ts`, `compare.ts` | PDF engine, comments and comparison |
 | `src/motion.ts` | Animations, and how they are turned off |
 

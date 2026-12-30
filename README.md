@@ -109,7 +109,7 @@ Animations can be turned off in **Settings**. Scout also follows the Windows set
 <details>
 <summary><b>How it recognizes projects and sheets</b></summary>
 
-- **Projects:** it suggests folders named like `101. NAME` that contain a drawings folder. You can also choose one by hand.
+- **Projects:** choose the folder of each one and give it a name. Everything else on its card is optional: each project shows only the information you mark, and Settings has the fields that the team starts with. A folder outside the shared one also works, and each teammate chooses it on their computer.
 - **Sheets:** they must be in folders called `PDF` and `DWG`, with names like `E03 - POWER PLAN`. Subfolders of `PDF` and `DWG` are ignored.
 - **PDF date:** the creation date stored inside the file, even if it was copied later. If there is none, or the file is only in the cloud, Scout uses the file date.
 - **DWG date:** the file date, which changes when someone edits and saves it.
