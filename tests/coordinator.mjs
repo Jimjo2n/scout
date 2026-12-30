@@ -84,7 +84,8 @@ try {
     await click('project:0');
     await click('newSet');
     await page.fill('#name', 'Coordination');
-    await page.waitForSelector('#choices label:nth-child(2)');
+    await page.click('#scope');
+  await page.waitForSelector('#choices label:nth-child(2)');
     for (const box of await page.locator('#choices input').all()) await box.check();
     await page.click('form button.main');
     await page.waitForSelector('[data-act="file:1"]');

@@ -51,6 +51,7 @@ try {
   await page.click('form button.main');
   await action('newSet');
   await page.fill('#name', 'Architecture');
+  await page.click('#scope');
   await page.waitForSelector('#choices label:nth-child(2)');
   for (const checkbox of await page.locator('#choices input').all()) await checkbox.check();
   await shot('picker');
