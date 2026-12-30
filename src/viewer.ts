@@ -4,7 +4,7 @@ import { api, type FileInfo, type ProjectView, type Version } from './api';
 import type { Comparison } from './compare';
 import { LOGO } from './home';
 import { isPoint, measure, toSvg, type Mark, type Scale, type Tool } from './marks';
-import { growFrom, still } from './motion';
+import { growFrom, still, EYES } from './motion';
 import { Engine, explain, paint } from './pdf';
 import type { Comment, PagePlan, PageSize } from './pdf.worker';
 import { refresh, state, versionsOf, view } from './state';
@@ -152,7 +152,7 @@ export function close() {
 const overlay = () => `<svg id="marks" viewBox="0 0 ${size().width} ${size().height}" aria-hidden="true"></svg>`;
 
 function stage(): string {
-  if (busy) return `<div class="waiting"><i class="finder"></i><p>${esc(busy)}</p></div>`;
+  if (busy) return `<div class="waiting"><i class="finder">${EYES}</i><p>${esc(busy)}</p></div>`;
   if (problem || !doc) {
     const rel = doc?.file.rel;
     return `<div class="nothing"><h2>Scout cannot show this PDF</h2><p>${esc(problem)}</p>${rel ? button(`open:${rel}`, 'open', 'Open in your PDF program', 'main') : ''}</div>`;

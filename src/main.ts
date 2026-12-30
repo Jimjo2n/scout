@@ -2,7 +2,7 @@
 // as "action:argument:argument".
 import { api, type Group, type ProjectView } from './api';
 import { addProjects, home, projectDialog, search, settingsDialog, setup } from './home';
-import { curtain, fly, frame, setAnimations } from './motion';
+import { curtain, fly, frame, setAnimations, look } from './motion';
 import { fillPreviews } from './preview';
 import { currentGroup, currentSheet, fileLines, panel, project } from './project';
 import { refresh, refreshStatus, resolveSet, state, view, type Tab } from './state';
@@ -27,6 +27,7 @@ function draw(quiet = false) {
   } else {
     state.screen = 'home';
     app.innerHTML = home();
+    look($('footer .eyes'), needsLook());
   }
   app.classList.toggle('quiet', quiet && !first);
   first = false;
@@ -36,6 +37,13 @@ function draw(quiet = false) {
     if ($('.panel')) $('.panel')!.scrollTop = scroll[2];
   }
 }
+
+/** On the first screen the eyes point to the project that needs attention. */
+const needsLook = () => $$('.stack').find((s) => s.querySelector('.alert')!.textContent) ?? $('h1');
+addEventListener('pointerover', (e) => {
+  const eyes = $('.home footer .eyes');
+  if (eyes) look(eyes, (e.target as Element).closest?.('.stack') ?? needsLook());
+});
 
 function placeFinder(instant = false) {
   const target = $('.sheet[aria-pressed=true] .paper');

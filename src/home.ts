@@ -1,4 +1,5 @@
 // First screen: one stack of sheets for each project. What needs attention sticks out in red.
+import { EYES } from './motion';
 import logo from './assets/logo.svg?raw';
 import { api, type Found, type Project } from './api';
 import { counts, state } from './state';
@@ -89,7 +90,7 @@ export function home(): string {
     <div id="results">${state.query ? results() : ''}</div>
     <main class="stacks" ${state.query ? 'hidden' : ''}>${shown.map(stack).join('')}${all.length ? '' : `<p class="lead">Scout reads the folders you already share. It shows which sheets are ready, which fell behind and which are missing.</p>`}</main>
     ${archived ? `<p class="aside"><button class="plain" data-do="archived">${state.showArchived ? 'Hide' : 'Show'} ${plural(archived, 'archived project')}</button></p>` : ''}
-    <footer>${
+    <footer>${EYES}${
       open.length
         ? `<button class="plain" data-do="project-tab:${next}:redline"><b>${plural(open.length, 'open to-do')}</b>${mine.length ? `${mine.length} for you` : 'None is assigned to you'}</button>`
         : `<div><b>No open to-dos</b>Every mark is resolved</div>`

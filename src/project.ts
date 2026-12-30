@@ -1,5 +1,6 @@
 // A project: six tabs, one for each thing Scout answers. The yellow panel always offers
 // the tool that fits the moment.
+import { EYES } from './motion';
 import type { FileInfo, Group, ProjectView, Sheet } from './api';
 import { LOGO, trust } from './home';
 import { changed, counts, resolveSet, state, versionsOf, view, type Tab } from './state';
@@ -46,7 +47,7 @@ const PAGES: Record<Tab, (v: ProjectView) => string> = {
         const line = s.warnings[0]?.text ?? (changed(v, s) ? 'Changed since you saved it' : file ? when(file.exported) : '');
         return `<button class="sheet ${kind}" style="--k:${Math.min(i, 24)}" data-do="sheet:${esc(s.code)}" data-code="${esc(s.code)}" aria-pressed="${s === selected}"><span class="paper" ${s.pdf ? `data-preview="${esc(s.pdf.rel)}"` : ''}><b>${esc(s.code)}</b></span><span class="name">${esc(s.name || 'Expected sheet')}</span><span class="date">${esc(line)}</span></button>`;
       })
-      .join('')}<i class="finder"></i></div>`;
+      .join('')}<i class="finder">${EYES}</i></div>`;
   },
 
   gather(v) {

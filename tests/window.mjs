@@ -3,7 +3,7 @@
 // SCOUT_SAMPLE is where the shared folder goes. In GitHub it is the usual place of Dropbox, to
 // check that Scout finds a cloud on its own and notices that its program is closed.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,13 +21,27 @@ mkdirSync(data);
 if (!cloud) writeFileSync(join(data, 'settings.json'), JSON.stringify({ root, animations: true }));
 
 const app = spawn(exe, ['--portable'], {
-  env: { ...process.env, SCOUT_DATA: data, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' },
+  // Its own browser folder: one that another copy just used would ignore the port.
+  env: { ...process.env, SCOUT_DATA: data, WEBVIEW2_USER_DATA_FOLDER: join(base, 'browser'), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' },
   stdio: 'inherit',
 });
-let browser;
+app.on('exit', (code) => console.log('Scout ended with', code));
+let browser, reason;
 for (let i = 0; i < 60 && !browser; i++) {
   await sleep(1000);
-  browser = await chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => null);
+  browser = await chromium.connectOverCDP('http://127.0.0.1:9222').catch((e) => void (reason = e));
+}
+if (!browser) {
+  console.log(reason);
+  const look = `Get-CimInstance Win32_Process -Filter "Name like '%scout%' or Name like '%webview%'" | ForEach-Object { $_.CommandLine }
+    Get-NetTCPConnection -State Listen -LocalPort 9222
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $s = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $b = New-Object Drawing.Bitmap $s.Width, $s.Height
+    [Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+    $b.Save((Join-Path (Resolve-Path '${shots}') 'desktop.png'))`;
+  spawnSync('powershell.exe', ['-NoProfile', '-Command', look], { stdio: 'inherit' });
+  app.kill();
 }
 assert(browser, 'the window did not open');
 const page = browser.contexts()[0].pages()[0];
