@@ -44,6 +44,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             commands::pick_folder,
+            update::install_latest,
             coordinator::browse_files,
             text_menu,
             commands::pick_pdf,
@@ -95,4 +96,5 @@ fn text_menu(window: tauri::WebviewWindow) -> Result<(), String> {
         .build().map_err(store::text)?;
     window.popup_menu(&menu).map_err(store::text)
 }
+
 

@@ -6,6 +6,8 @@ permissions:
   contents: read
 jobs:
   windows:
+    env:
+      SCOUT_VERSION: 2.0.${{ github.run_number }}
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
@@ -81,3 +83,4 @@ jobs:
         with:
           name: Scout-Setup
           path: ScoutSetup.exe
+

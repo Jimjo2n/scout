@@ -12,6 +12,7 @@ export type Item = {
 };
 export type Group = { id?: string; notes?: string; name: string; paths: string[] };
 export type Project = {
+  id?: string;
   notes?: string;
   name: string;
   roots: string[];

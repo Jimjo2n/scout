@@ -112,7 +112,7 @@ function stack(p: Project, g: Group | undefined, i: number) {
     <button data-act="${g ? 'set' : 'project'}:${i}">
       <small>${g ? 'SET' : count(p.sets.length, 'set').toUpperCase()} / ${count(files.length, 'file').toUpperCase()}</small>
       <strong>${esc(name)}</strong>
-      <span>${status(p, files)}</span>
+      <span>${status(p, files)}</span><b>↗ ${files.filter((f) => f.revit).length} Revit links</b>
       <small>Last modified${files.some((f) => f.issue) ? ' (last known)' : ''}<br>${date(latest(files))}</small>
     </button>${button((g ? 'setMenu' : 'projectMenu') + ':' + i, '•••', 'dots')}
   </article>`;
@@ -140,7 +140,7 @@ function render(enter = true) {
   );
   app.className = 'coord ' + (p ? 'blue ' : '') + (enter ? 'enter' : '');
   app.innerHTML = `<header>${button('home', logo, 'brand')}${p ? button('home', 'Projects', 'link') + ' / ' + (g ? button('back', esc(p.name), 'link') + ' / Sets' : 'Sets') : ''}
-    <div class="spacer"></div>${p ? button('refresh', busy.has(p) ? 'Checking…' : 'Refresh') + button('options', '•••') : button('settings', 'Settings')}</header>
+    <div class="spacer"></div><button title="Check GitHub for updates" aria-label="Update Scout" data-act="upgrade">↻ Update</button>${p ? button('refresh', busy.has(p) ? 'Checking…' : 'Refresh') + button('options', '•••') : button('settings', 'Settings')}</header>
     <main><section class="heading"><h1>${esc(name)}</h1>${button(p ? (g ? 'editSet' : 'newSet') : 'add', p ? (g ? '+ Add or remove files' : '+ Create set') : '+ Add project', 'primary')}</section>
     ${
       p
@@ -168,7 +168,7 @@ function table() {
     .join('')}</select></label>${button('layout', desk ? 'List view' : 'Desk view')}</div>
   <div class="records ${desk ? 'tiles' : ''}">
   ${desk ? '' : '<div class="record titles"><b>File / Location</b><b>Last modified</b><b>Versions</b><b>Status</b></div>'}
-  ${visible.map((f, i) => button('file:' + i, `<span><b>${esc(nameOf(f.path))}</b><small title="${esc(f.path)}">${esc(f.path)}</small><small>${esc(revitStatus(f))}</small></span><span>${date(f.last.modified)}${f.issue ? '<small>Last known</small>' : ''}</span><span>${f.versions.length ? 'V' + f.versions.length : '—'}</span><b class="${f.issue ? 'error' : changed(f) ? 'marked' : ''}">${f.issue || (changed(f) ? 'Changed' : 'Tracked')}</b>`, 'record')).join('')}</div>`;
+  ${visible.map((f, i) => button('file:' + i, `<span><b>${esc(nameOf(f.path))}</b><small title="${esc(f.path)}">${esc(f.path)}</small><small class="linkflag" title="${esc(revitStatus(f))}">↗ ${esc(revitStatus(f) || 'File linked')}</small></span><span>${date(f.last.modified)}${f.issue ? '<small>Last known</small>' : ''}</span><span>${f.versions.length ? 'V' + f.versions.length : '—'}</span><b class="${f.issue ? 'error' : changed(f) ? 'marked' : ''}">${f.issue || (changed(f) ? 'Changed' : 'Tracked')}</b>`, 'record')).join('')}</div>`;
 }
 function modal(title: string, body: string, wide = false) {
   dlg.className = wide ? 'wide' : '';
@@ -208,7 +208,7 @@ async function projectForm(p?: Project) {
     p ? 'Save' : 'Add project',
     async (name) => {
       if (!roots.length) return toast('Choose a folder.', true);
-      const item = p ?? { name, roots, sets: [], files: [] };
+      const item = p ?? { id: crypto.randomUUID(), name, roots, sets: [], files: [] };
       if (!p) projects.push(item);
       item.name = name;
       item.roots = roots;
@@ -390,6 +390,7 @@ function go(p?: Project, s?: Group) {
 }
 let current: Item, target: Project, targetSet: Group;
 type RevitModel = {
+  project: string;
   id: string;
   name: string;
   kind: string;
@@ -400,20 +401,26 @@ type RevitModel = {
 let models: RevitModel[] = [];
 function revitStatus(f: Item) {
   if (!f.revit) return '';
-  const model = models.find((m) => m.id === f.revit?.model);
+  const model = models.find((m) => m.project === project?.id && m.id === f.revit?.model);
   const sheet = model?.sheets.find((s) => s.id === f.revit?.sheet);
-  if (!model || !sheet) return 'Check Revit link';
+  if (!model || !sheet) return 'Check Revit link · Re-index sheets in Revit';
   return (
+    model.name +
+    ' / ' +
     sheet.number +
+    ' — ' +
+    sheet.name +
     ' · ' +
     (!model.at ? 'No save recorded' : model.at > f.last.modified ? 'Verify export' : 'File dated after save')
   );
 }
 async function linkRevit(f: Item) {
   models = await invoke<RevitModel[]>('revit_models');
-  const options = models.flatMap((m) =>
-    m.sheets.map((s) => ({ model: m.id, sheet: s.id, label: m.name + ' / ' + s.number + ' — ' + s.name })),
-  );
+  const options = models
+    .filter((m) => m.project === project?.id)
+    .flatMap((m) =>
+      m.sheets.map((s) => ({ model: m.id, sheet: s.id, label: m.name + ' / ' + s.number + ' — ' + s.name })),
+    );
   modal(
     'Link to Revit',
     options.length
@@ -431,6 +438,7 @@ async function linkRevit(f: Item) {
       b.textContent = o.label;
       b.onclick = () => {
         f.revit = { model: o.model, sheet: o.sheet };
+        toast('Linked · ' + o.label);
         save()
           .then(() => {
             details(f);
@@ -533,8 +541,8 @@ function details(f: Item) {
     `<p class="location">${esc(f.path)}</p>
     <p>Last modified · ${date(f.last.modified)} ${esc(f.issue)}</p>
     <div class="tools">${/\.pdf$/i.test(f.path) ? button('markup', 'Mark up PDF', 'main') + button('measure', 'Measure') : /\.dwg$/i.test(f.path) ? button('dwg', 'View layouts', 'main') : ''}
-    ${/\.(pdf|dwg)$/i.test(f.path) ? button('revit', 'Link to Revit') : ''}${f.revit ? button('unrevit', 'Unlink sheet') + '<p>' + esc(revitStatus(f)) + ' · Last recorded save or sync ' + date(models.find((m) => m.id === f.revit?.model)?.at ?? 0) + '</p>' : ''}
-    ${button('show', 'Show in folder')}${/\.(pdf|dwg)$/i.test(f.path) ? button('open', 'Open') : ''}
+    ${/\.(pdf|dwg)$/i.test(f.path) ? button('revit', 'Link to Revit') : ''}${f.revit ? button('unrevit', 'Unlink sheet') + '<p>' + esc(revitStatus(f)) + ' · Last recorded save or sync ' + date(models.find((m) => m.project === project?.id && m.id === f.revit?.model)?.at ?? 0) + '</p>' : ''}
+    ${button('reload', 'Reload')}${button('replace-link', 'Reload From…')}${button('show', 'Show in folder')}${/\.(pdf|dwg)$/i.test(f.path) ? button('open', 'Open') : ''}
     ${button('version', 'Save version', 'main')}${changed(f) && !f.issue ? button('review', 'Mark as reviewed') : ''}${button('detach', 'Remove from set')}</div>
     <h3>Saved versions</h3>${
       f.versions
@@ -596,6 +604,57 @@ async function act(code: string) {
   const p = project!,
     g = group!;
   switch (op) {
+    case 'upgrade':
+      modal(
+        'Update Scout',
+        '<p>Install the newest compatible GitHub release and restart Scout? Installed Revit add-ins update on the next Revit start.</p>' +
+          button('upgrade-now', 'Update & restart', 'main'),
+      );
+      return;
+    case 'upgrade-now': {
+      await save();
+      dlg.close();
+      toast('Checking GitHub…');
+      toast(await invoke<string>('install_latest'));
+      return;
+    }
+    case 'reload':
+      await refresh(p);
+      return details(current);
+    case 'replace-link': {
+      const f = current;
+      const picked = await invoke<[string, string, Stamp][]>('browse_files', { start: f.root });
+      if (!picked.length) return;
+      if (picked.length !== 1) return toast('Select one file.', true);
+      const [path, root, stamp] = picked[0];
+      if (path.split('.').pop()?.toLowerCase() !== f.path.split('.').pop()?.toLowerCase())
+        return toast('Choose the same file format.', true);
+      if (p.files.some((x) => x !== f && x.path.toLowerCase() === path.toLowerCase()))
+        return toast('This file is already tracked.', true);
+      modal(
+        'Replace link?',
+        '<p class="location">' +
+          esc(path) +
+          '</p><p>Applies to all sets in this project. Versions and the Revit sheet link stay attached.</p><button id="relink" class="main">Replace link</button>',
+      );
+      dlg.querySelector<HTMLButtonElement>('#relink')!.onclick = () => {
+        for (const set of p.sets) set.paths = set.paths.map((x) => (x === f.path ? path : x));
+        f.path = path;
+        f.root = root;
+        f.last = stamp;
+        delete f.issue;
+        if (!p.roots.includes(root)) p.roots.push(root);
+        save()
+          .then(() => {
+            dlg.close();
+            render(false);
+            toast('Linked · ' + nameOf(path));
+            return refresh(p);
+          })
+          .catch(fail);
+      };
+      return;
+    }
     case 'close':
       return dlg.close();
     case 'home':
@@ -805,6 +864,8 @@ invoke<string>('workspace')
   .then((json) => {
     projects = JSON.parse(json);
     stored = JSON.stringify(projects);
+    for (const p of projects) p.id ??= crypto.randomUUID();
+    void save().catch(fail);
     render();
     poll();
     setInterval(poll, 45000);

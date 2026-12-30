@@ -43,7 +43,7 @@ fn download(url: &str, limit: u64) -> Result<Vec<u8>, String> {
         .timeout(Duration::from_secs(300))
         .build();
     let mut bytes = Vec::new();
-    let response = agent.get(url).call().map_err(text)?;
+    let response = agent.get(url).set("User-Agent","Scout-Windows").call().map_err(text)?;
     response.into_reader().take(limit + 1).read_to_end(&mut bytes).map_err(text)?;
     if bytes.len() as u64 > limit {
         return Err("the download is too large".into());
@@ -149,3 +149,24 @@ mod tests {
         assert_eq!(std::fs::read(&exe).unwrap(), good);
     }
 }
+
+#[tauri::command(async)]
+pub fn install_latest(app: tauri::AppHandle) -> Result<String,String> {
+    let url="https://api.github.com/repos/Jimjo2n/scout/releases/latest";
+    let release:serde_json::Value=serde_json::from_slice(&download(url,1<<20)?).map_err(text)?;
+    let tag=release["tag_name"].as_str().ok_or("Release has no version.")?;
+    let version=tag.trim_start_matches('v');
+    let current=if VERSION=="0.0.0" {"2.0.0"} else {VERSION};
+    if !newer(version,current){return Ok(format!("No newer compatible release. Scout {current}"));}
+    let asset=release["assets"].as_array().and_then(|a|a.iter().find(|item|item["name"]=="ScoutSetup.exe"))
+        .ok_or("The latest release has no compatible installer.")?;
+    let digest=asset["digest"].as_str().and_then(|d|d.strip_prefix("sha256:")).ok_or("Missing installer checksum.")?;
+    let bytes=download(&format!("https://github.com/Jimjo2n/scout/releases/download/{tag}/ScoutSetup.exe"),200<<20)?;
+    if format!("{:x}",Sha256::digest(&bytes))!=digest{return Err("Installer checksum mismatch.".into())}
+    let setup=crate::local::folder().join("updates").join(format!("ScoutSetup-{version}.exe"));
+    crate::store::replace_file(&setup,&bytes)?;
+    std::process::Command::new(setup).arg("--update").arg(std::process::id().to_string()).spawn().map_err(text)?;
+    app.exit(0);
+    Ok("Restarting Scout".into())
+}
+

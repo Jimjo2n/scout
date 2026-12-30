@@ -24,9 +24,17 @@ public sealed class UpdateSheet : IExternalCommand
             var workspace = Path.Combine(local,"projects.json");
             if (!File.Exists(workspace)) throw new InvalidOperationException("Create a project in Scout first.");
             var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var p in JArray.Parse(File.ReadAllText(workspace)).OfType<JObject>())
+            var candidates=Picker.Projects().Where(p=>p["files"]!.Any(f=>(string?)f["revit"]?["model"]==id && (string?)f["revit"]?["sheet"]==sheet.UniqueId)).ToArray();
+            if(candidates.Length>1){
+                var choice=Picker.Choose("Choose destination project",candidates.Select(Picker.Label).ToArray(),false);
+                if(choice.Length==0)return Result.Cancelled;
+                candidates=new[]{candidates[int.Parse(choice[0])]};
+            }
+            foreach (var p in candidates)
             {
                 if (p.Value<bool>("hidden")) continue;
+                var index=Path.Combine(local,"revit",id+"-"+p["id"]+".json");
+                if(!File.Exists(index)||!JObject.Parse(File.ReadAllText(index))["sheets"]!.Any(s=>(string?)s["id"]==sheet.UniqueId)) continue;
                 var active = new HashSet<string>(p["sets"]!.SelectMany(s=>s["paths"]!).Select(t=>t.ToString()));
                 foreach (var f in p["files"]!.OfType<JObject>())
                 {
@@ -41,6 +49,12 @@ public sealed class UpdateSheet : IExternalCommand
             {
                 TaskDialog.Show("Scout","Use Link to Scout, then link a PDF or DWG to this sheet in Scout.");
                 return Result.Cancelled;
+            }
+            var formats=targets.Select(t=>Path.GetExtension(t).TrimStart('.').ToUpperInvariant()).Distinct().ToArray();
+            if(formats.Length>1){
+                var select=Picker.Choose(sheet.SheetNumber+" · Export format",new[]{"PDF + DWG","PDF","DWG"},false);
+                if(select.Length==0)return Result.Cancelled;
+                if(select[0]!="0")targets.RemoveWhere(t=>!t.EndsWith(select[0]=="1"?".pdf":".dwg",StringComparison.OrdinalIgnoreCase));
             }
             int updated=0;
             foreach (var target in targets)
@@ -86,3 +100,4 @@ public sealed class UpdateSheet : IExternalCommand
         catch(Exception ex) { message=ex.Message; return Result.Failed; }
     }
 }
+

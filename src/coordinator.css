@@ -365,3 +365,5 @@ dialog.book {width:min(970px,94vw);background:white}
 .viewer .dock {overflow-x:auto}
 #browse {background:var(--violet); color:white}
 #choices>p {padding:20px;color:var(--soft)}
+.record .linkflag{white-space:normal;overflow-wrap:anywhere;color:var(--violet);background:#eeedff;padding:4px 8px;width:fit-content;font-weight:700;margin-top:5px}
+.coord [data-act=upgrade]{font-size:13px;padding:4px 9px;min-height:30px}

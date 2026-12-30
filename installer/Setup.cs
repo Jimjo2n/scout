@@ -143,13 +143,19 @@ class Setup : Window {
         var undo=new Stack<Action>();
         var cleanup=new List<string>();
         var backups=new List<string>();
+        string revision=Guid.NewGuid().ToString("N");
         string destination=Home;
         Action<string,string> put=(id,dst)=>{
             destination=dst;
             Directory.CreateDirectory(Path.GetDirectoryName(dst));
             string stage=dst+"."+Guid.NewGuid().ToString("N")+".tmp",backup=stage+".bak";
             cleanup.Add(stage);
-            using(var output=File.Create(stage))using(var input=Resource(id))input.CopyTo(output);
+            using(var output=File.Create(stage))using(var input=Resource(id)){
+                if(id=="manifest"){
+                    using(var reader=new StreamReader(input))using(var writer=new StreamWriter(output))
+                        writer.Write(reader.ReadToEnd().Replace(@"Scout\Scout.Revit.dll",@"Scout\"+revision+@"\Scout.Revit.dll"));
+                }else input.CopyTo(output);
+            }
             if(File.Exists(dst)){
                 var previous=File.GetAttributes(dst);
                 ReplaceInstalledFile(stage,dst,backup);
@@ -164,9 +170,9 @@ class Setup : Window {
             if(desktop){put("desktop",AppPath);put("license",Path.Combine(Home,"LICENSE"));put("fontlicense",Path.Combine(Home,"Archivo-OFL.txt"));}
             foreach(string year in years){
                 string root=Path.Combine(Roaming,"Autodesk","Revit","Addins",year);
-                put("addin"+year,Path.Combine(root,"Scout","Scout.Revit.dll"));
-                put("json"+year,Path.Combine(root,"Scout","Newtonsoft.Json.dll"));
-                put("license",Path.Combine(root,"Scout","LICENSE"));
+                put("addin"+year,Path.Combine(root,"Scout",revision,"Scout.Revit.dll"));
+                put("json"+year,Path.Combine(root,"Scout",revision,"Newtonsoft.Json.dll"));
+                put("license",Path.Combine(root,"Scout",revision,"LICENSE"));
                 put("manifest",Path.Combine(root,"Scout.addin"));
             }
             if(desktop){
@@ -188,7 +194,15 @@ class Setup : Window {
             foreach(var path in cleanup)try{File.Delete(path);}catch(IOException){}catch(UnauthorizedAccessException){}
         }
     }
-    [STAThread] static void Main(){
+    [STAThread] static void Main(string[] args){
+        if(args.Length==2 && args[0]=="--update"){
+          try{
+            try{using(var parent=Process.GetProcessById(int.Parse(args[1])))if(!parent.WaitForExit(30000))throw new IOException("Close Scout and retry.");}catch(ArgumentException){}
+            Install(true,Years.Where(y=>File.Exists(Path.Combine(Roaming,"Autodesk","Revit","Addins",y,"Scout.addin"))).ToArray());
+            Process.Start(AppPath);
+          }catch(Exception ex){MessageBox.Show(ex.Message,"Scout update");}
+          return;
+        }
         string folder=Path.Combine(Path.GetTempPath(),"ScoutSetup-"+Guid.NewGuid().ToString("N"));
         try{
             Directory.CreateDirectory(folder);
@@ -198,3 +212,4 @@ class Setup : Window {
         finally{try{File.Delete(Path.Combine(folder,"Archivo.ttf"));Directory.Delete(folder);}catch{}}
     }
 }
+
