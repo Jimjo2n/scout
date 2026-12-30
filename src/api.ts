@@ -104,6 +104,15 @@ export interface Delivery {
   at: number;
   by: string;
 }
+/** Written by the Revit extension. */
+export interface Export {
+  id: string;
+  setName: string;
+  complete: boolean;
+  files: { rel: string; number: string; error: string | null }[];
+  at: number;
+  by: string;
+}
 export interface Change {
   rel: string;
   kind: 'added' | 'changed' | 'removed';
@@ -116,6 +125,7 @@ export interface ProjectView {
   sets: FileSet[];
   versions: Version[];
   deliveries: Delivery[];
+  exports: Export[];
   differs: string[];
   changes: Change[];
   seenAt: number;

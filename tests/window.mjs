@@ -134,8 +134,14 @@ try {
   });
   await step('history', async () => {
     await page.click('[data-do="leave-viewer"]');
+    // What the Revit extension leaves after an export.
+    const shared = join(root, '_SCOUT', 'projects');
+    const project = readdirSync(shared).find((p) => existsSync(join(shared, p, 'deliveries')));
+    mkdirSync(join(shared, project, 'exports'), { recursive: true });
+    writeFileSync(join(shared, project, 'exports', '0123456789ab.json'), JSON.stringify({ id: '0123456789ab', setName: 'Power set', complete: true, files: [{ rel: 'E03.pdf', number: 'E03', error: null }], at: Date.now(), by: 'Ana' }));
     await page.click('[data-do="tab:resume"]');
     await page.waitForSelector('.event:has-text("delivered")');
+    await page.waitForSelector('.event:has-text("Power set exported from Revit: 1 file")', { timeout: 40_000 });
   });
   await step('settings', async () => {
     await page.click('[data-do=home]');

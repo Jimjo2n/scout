@@ -1,7 +1,7 @@
 // A project: six tabs, one for each thing Scout answers. The yellow panel always offers
 // the tool that fits the moment.
 import { EYES } from './motion';
-import type { FileInfo, Group, ProjectView, Sheet } from './api';
+import type { Export, FileInfo, Group, ProjectView, Sheet } from './api';
 import { LOGO, trust } from './home';
 import { changed, counts, resolveSet, state, versionsOf, view, type Tab } from './state';
 import { baseName, button, esc, extension, field, icon, plural, weight, when, type Icon } from './ui';
@@ -28,6 +28,14 @@ const missing = (s: Sheet) => !s.pdf && !s.dwg;
 
 const tiles = (n: number) => Array.from({ length: Math.max(1, Math.min(n, 5)) }, (_, i) => `<i style="--n:${i}"></i>`).join('');
 const nothing = (title: string, text: string) => `<div class="nothing"><h2>${title}</h2><p>${text}</p></div>`;
+
+/** Never says that a set is complete when a sheet did not come out. */
+function exported(x: Export): string {
+  const failed = x.files.filter((f) => f.error);
+  const done = `${x.setName || 'Set'} exported from Revit: ${plural(x.files.length - failed.length, 'file')}`;
+  if (failed.length) return `${done}. Not exported: ${failed.map((f) => f.number || 'one sheet').join(', ')}`;
+  return x.complete ? done : `${done}. The export did not finish`;
+}
 
 const PAGES: Record<Tab, (v: ProjectView) => string> = {
   check(v) {
@@ -112,6 +120,7 @@ const PAGES: Record<Tab, (v: ProjectView) => string> = {
       ...v.changes.map((c) => ({ at: c.at, text: `${baseName(c.rel)} ${verbs[c.kind]}`, by: '', fresh: true })),
       ...v.versions.map((x) => ({ at: x.at, text: `Version of ${x.file} saved${x.note ? `: “${x.note}”` : ''}`, by: x.by, fresh: false })),
       ...v.deliveries.map((d) => ({ at: d.at, text: `${d.name} delivered`, by: d.by, fresh: false })),
+      ...v.exports.map((x) => ({ at: x.at, text: exported(x), by: x.by, fresh: false })),
       ...v.todos.map((t) => ({ at: t.at, text: `To-do added: “${t.text}”`, by: t.by, fresh: false })),
       ...v.todos.filter((t) => t.done).map((t) => ({ at: t.doneAt, text: `To-do resolved: “${t.text}”`, by: t.doneBy, fresh: false })),
     ].map((e) => ({ ...e, fresh: e.fresh || (e.at > v.seenAt && e.by !== state.status!.user) })).sort((a, b) => b.at - a.at);

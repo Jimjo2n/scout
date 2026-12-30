@@ -3,7 +3,7 @@
 use crate::local::{self, Change, Settings, Visit};
 use crate::platform::{self, CloudFolder};
 use crate::scan::{self, Candidate, FileInfo, Scan};
-use crate::store::{self, text, Delivery, FileSet, Item, Outcome, Project, Todo, Version};
+use crate::store::{self, text, Delivery, Export, FileSet, Item, Outcome, Project, Todo, Version};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -233,6 +233,7 @@ pub struct ProjectView {
     sets: Vec<FileSet>,
     versions: Vec<Version>,
     deliveries: Vec<Delivery>,
+    exports: Vec<Export>,
     /// Files that differ from their last saved version.
     differs: Vec<String>,
     changes: Vec<Change>,
@@ -253,6 +254,7 @@ pub fn view_project(app: State<App>, id: String) -> Outcome<ProjectView> {
     versions.sort_by(|a, b| by_date(a.at, b.at));
     let mut deliveries = store::list::<Delivery>(&root, &id);
     deliveries.sort_by(|a, b| by_date(a.at, b.at));
+    let exports = store::list::<Export>(&root, &id);
 
     let mut last: BTreeMap<&str, &Version> = BTreeMap::new();
     for version in &versions {
@@ -277,7 +279,7 @@ pub fn view_project(app: State<App>, id: String) -> Outcome<ProjectView> {
     };
     let changes = if visit.at == 0 { vec![] } else { visit.changes(&scan) };
     app.scans.lock().unwrap().insert(id, scan.clone());
-    Ok(ProjectView { project, scan, todos, sets, versions, deliveries, differs, changes, seen_at: visit.at })
+    Ok(ProjectView { project, scan, todos, sets, versions, deliveries, exports, differs, changes, seen_at: visit.at })
 }
 
 fn differs(app: &App, base: &Path, file: &FileInfo, version: &Version) -> bool {

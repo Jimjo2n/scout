@@ -120,6 +120,27 @@ pub struct Delivered {
     pub sha256: String,
 }
 
+/// One export from Revit. The Revit extension writes it; Scout only reads it.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Export {
+    pub id: String,
+    pub set_name: String,
+    pub complete: bool,
+    pub files: Vec<Exported>,
+    pub at: i64,
+    pub by: String,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Exported {
+    pub rel: String,
+    pub number: String,
+    /// Why this sheet did not come out, if it did not.
+    pub error: Option<String>,
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Delivery {
@@ -148,6 +169,7 @@ item!(Todo, "todos");
 item!(FileSet, "sets");
 item!(Version, "versions");
 item!(Delivery, "deliveries");
+item!(Export, "exports");
 
 pub fn new_id() -> String {
     let bytes: [u8; 6] = rand::random();
@@ -562,5 +584,18 @@ mod tests {
         let again = serde_json::to_value(&set).unwrap();
         assert_eq!(again["revit"]["sheetSet"], "Power");
         assert_eq!(again["name"], "Power plans");
+    }
+
+    #[test]
+    fn reads_what_the_revit_extension_exported() {
+        let root = tempfile::tempdir().unwrap();
+        let folder = root.path().join("_SCOUT/projects/0123456789ab/exports");
+        fs::create_dir_all(&folder).unwrap();
+        let stored = r#"{"id":"ba9876543210","setName":"Power","complete":false,"model":{"name":"x"},"at":5,"by":"ana",
+            "files":[{"rel":"PDF/E01.pdf","number":"E01","format":"pdf","error":null},{"number":"E02","error":"No printer"}]}"#;
+        fs::write(folder.join("ba9876543210.json"), stored).unwrap();
+        let exports = list::<Export>(root.path(), "0123456789ab");
+        assert_eq!(exports.len(), 1);
+        assert_eq!(exports[0].files.iter().filter(|f| f.error.is_some()).count(), 1);
     }
 }
