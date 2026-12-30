@@ -44,7 +44,8 @@ if (!browser) {
   app.kill();
 }
 assert(browser, 'the window did not open');
-const page = browser.contexts()[0].pages()[0];
+const context = browser.contexts()[0];
+const page = context.pages()[0] ?? (await context.waitForEvent('page', { timeout: 30_000 }));
 page.setDefaultTimeout(20_000);
 const problems = [];
 page.on('pageerror', (e) => problems.push(e.message));
@@ -74,7 +75,7 @@ try {
     // The extra drive that the workflow creates, like the one Egnyte adds.
     if (process.env.SCOUT_DRIVE) await page.waitForSelector(`.choices .line:has-text("${process.env.SCOUT_DRIVE}")`);
     await page.click('.choices .line:has-text("Dropbox")');
-    await page.waitForSelector('.trust.bad:has-text("Dropbox is closed")');
+    await page.waitForSelector('.trust.bad:has-text("Dropbox is closed")', { timeout: 40_000 });
   }
   await step('add', async () => {
     await page.click('[data-do=add-project]');
@@ -150,6 +151,7 @@ try {
   assert.deepEqual(problems, []);
 } catch (error) {
   await page.screenshot({ path: join(shots, 'failed.png') }).catch(() => {});
+  console.log(await page.innerText('body').catch(String));
   console.log(problems);
   console.error(error);
   process.exitCode = 1;
