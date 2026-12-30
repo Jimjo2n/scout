@@ -44,6 +44,9 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             commands::pick_folder,
+            commands::pick_pdf,
+            commands::save_pdf,
+            coordinator::revit_models,
             coordinator::workspace,
             coordinator::persist,
             coordinator::inspect,
@@ -67,3 +70,4 @@ fn open_window(app: &tauri::App) -> tauri::Result<()> {
     }
     window.build().map(|_| ())
 }
+

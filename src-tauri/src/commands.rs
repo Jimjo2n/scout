@@ -520,14 +520,17 @@ pub struct Saved {
 
 /// Writes a PDF only when someone presses Save or Save as. `None` when they cancel.
 #[tauri::command(async)]
-pub fn save_pdf(handle: AppHandle, app: State<App>, request: Request) -> Outcome<Option<Saved>> {
+pub fn save_pdf(handle: AppHandle, request: Request) -> Outcome<Option<Saved>> {
     let ask: SavePdf = details(&request)?;
     let bytes = body(&request)?;
     let window = &bytes[..bytes.len().min(1024)];
     if !window.windows(5).any(|w| w == b"%PDF-") {
         return Err("The new PDF is not valid, so nothing was saved.".into());
     }
-    let original = app.file(&ask.project, &ask.rel)?;
+    let original = PathBuf::from(&ask.rel);
+    if !original.is_absolute() || !ask.rel.to_lowercase().ends_with(".pdf") {
+        return Err("Choose a PDF.".into());
+    }
     let target = if ask.copy {
         match ask_where(&handle, &store::file_name(&ask.name), original.parent()) {
             Some(target) => target,
@@ -536,12 +539,15 @@ pub fn save_pdf(handle: AppHandle, app: State<App>, request: Request) -> Outcome
     } else {
         original.clone()
     };
-    if target == original {
+    if !target.to_string_lossy().to_lowercase().ends_with(".pdf") { return Err("Use a .pdf filename.".into()); }
+    if target == original || (target.exists() && target.canonicalize().ok() == original.canonicalize().ok()) {
         let now = std::fs::metadata(&original).map_err(text)?;
         if now.len() != ask.size || scan::millis(&now) != ask.modified {
             return Err("The PDF changed in the folder while it was open here. Use Save as to keep your changes in another file.".into());
         }
         local::back_up(&original)?;
+    } else if target.exists() {
+        local::back_up(&target)?;
     }
     store::replace_file(&target, bytes)
         .map_err(|e| format!("The PDF could not be saved. If it is open in another program, close it. ({e})"))?;
@@ -605,3 +611,4 @@ pub fn search(app: State<App>, query: String) -> Outcome<Vec<Found>> {
     out.truncate(200);
     Ok(out)
 }
+

@@ -95,8 +95,8 @@ pub fn show_document(path: PathBuf, reveal: bool) -> Outcome<()> {
 
 #[tauri::command(async)]
 pub fn document_bytes(path: PathBuf) -> Outcome<tauri::ipc::Response> {
-    if !path.to_string_lossy().to_lowercase().ends_with(".pdf") || stamp(&path).map_err(text)?.size > 600 << 20 {
-        return Err("Choose a PDF up to 600 MB.".into());
+    if !matches!(path.extension().and_then(|s|s.to_str()).unwrap_or("").to_lowercase().as_str(),"pdf"|"dwg") || stamp(&path).map_err(text)?.size > 600 << 20 {
+        return Err("Choose a PDF or DWG up to 600 MB.".into());
     }
     fs::read(path).map(tauri::ipc::Response::new).map_err(text)
 }
@@ -113,3 +113,18 @@ fn tracking_never_writes_to_project() {
     assert!(report.files[1].missing);
     assert_eq!(fs::read_dir(root).unwrap().count(), 1);
 }
+
+#[tauri::command(async)]
+pub fn revit_models() -> Vec<serde_json::Value> {
+    let mut models = Vec::new();
+    for entry in fs::read_dir(data().join("revit")).into_iter().flatten().flatten() {
+        let path=entry.path();
+        if path.extension().is_some_and(|s|s=="json") {
+            if let Some(model)=fs::read(path).ok().and_then(|v|serde_json::from_slice(&v).ok()) {
+                models.push(model);
+            }
+        }
+    }
+    models
+}
+

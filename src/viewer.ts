@@ -8,7 +8,22 @@ import { growFrom, still, EYES } from './motion';
 import { Engine, explain, paint } from './pdf';
 import type { Comment, PagePlan, PageSize } from './pdf.worker';
 import { refresh, state, versionsOf, view } from './state';
-import { $, $$, actions, area, ask, baseName, button, esc, fail, field, icon, plural, toast, when, type Icon } from './ui';
+import { invoke } from '@tauri-apps/api/core';
+import { nameOf as basename, type Item } from './tracking';
+let linked:Item|undefined
+let reference:Mark|null=null
+let settingScale=false
+const calibrated=new Map<number,Scale>()
+const versionsForFile=():Version[]=>linked?linked.versions.map((v,i)=>({id:String(i),rel:linked!.path,file:v.copy,note:v.note||'V'+(i+1),size:v.stamp.size,modified:v.stamp.modified,at:v.at,by:'Scout'})).reverse():versionsOf(view()!,file().rel)
+const read=(path:string)=>invoke<ArrayBuffer>('document_bytes',{path})
+export function openLinked(item:Item,mode:Mode='markup',versionId=''){
+  linked=item
+  return open(item.path,mode,null,versionId)
+}
+export function exitLinked(){close();linked=undefined;state.screen='project'}
+export function removeMark(i:number){marks.splice(i,1);update()}
+
+import { $, $$, actions, area, ask, button, esc, fail, field, icon, plural, toast, when, type Icon } from './ui';
 
 export type Mode = 'view' | 'compare' | 'markup' | 'measure' | 'pages';
 const MODES: [Mode, string][] = [['view', 'View'], ['compare', 'Compare'], ['markup', 'Mark up'], ['measure', 'Measure'], ['pages', 'Pages']];
@@ -21,6 +36,7 @@ const TOOLS: Record<'markup' | 'measure', [Tool, Icon, string, string][]> = {
     ['shape', 'shape', 'Rectangle', 'Drag to draw a rectangle.'],
     ['highlight', 'highlight', 'Highlight', 'Drag over what should stand out.'],
     ['pen', 'pen', 'Pen', 'Draw freely.'],
+    ['symbol','count','Symbol','Click where the symbol belongs.'],
     ['stamp', 'stamp', 'Stamp', 'Click where the stamp goes.'],
   ],
   measure: [
@@ -80,7 +96,7 @@ const currentScale = (): Scale => custom ?? SCALES[scale][1];
 
 export async function open(rel: string, wanted: Mode = 'view', from: DOMRect | null = null, versionId = '') {
   const v = view()!;
-  const found = v.scan.files.find((f) => f.rel === rel);
+  const found = linked?{name:basename(rel),rel,...linked.last,exported:0,dated:false,cloudOnly:false}:v.scan.files.find((f) => f.rel === rel);
   if (!found) return toast('The file is no longer in the folder.', true);
   close();
   state.screen = 'viewer';
@@ -90,11 +106,12 @@ export async function open(rel: string, wanted: Mode = 'view', from: DOMRect | n
   const ticket = ++turn;
   draw();
   try {
-    const bytes = await api.readFile(v.project.id, rel);
+    const bytes = linked?await read(rel):await api.readFile(v.project.id, rel);
     if (ticket !== turn) return;
-    await load(v.project.id, found, bytes, '', ticket);
+    await load(linked?'local':v.project.id, found, bytes, '', ticket);
     growFrom($('#sheet'), from);
     if (mode === 'compare') await compare(versionId);
+    if(mode==='measure')calibrate()
   } catch (error) {
     if (ticket !== turn) return;
     busy = '';
@@ -135,6 +152,7 @@ function askPassword(again: boolean): Promise<string> {
 
 /** Forgets the open PDF. Everything it used goes with the worker. */
 export function close() {
+  custom=null;calibrated.clear();settingScale=false;reference=null;
   turn++;
   engine.stop();
   doc = null;
@@ -162,7 +180,7 @@ function stage(): string {
   if (mode === 'pages') return pagesGrid();
   if (mode === 'compare') {
     if (!result) {
-      return `<div class="nothing"><h2>${versionsOf(view()!, file().rel).length ? 'Comparing' : 'There is no saved version yet'}</h2><p>${versionsOf(view()!, file().rel).length ? '' : 'Save a version now, or compare with another PDF.'}</p></div>`;
+      return `<div class="nothing"><h2>${versionsForFile().length ? 'Comparing' : 'There is no saved version yet'}</h2><p>${versionsForFile().length ? '' : 'Save a version now, or compare with another PDF.'}</p></div>`;
     }
     return `<div class="sheet-view reveal" id="sheet"><canvas id="before"></canvas><canvas id="after"></canvas><i class="finder" id="zone"></i><i class="split" id="split"></i></div><span class="tag old" id="tag-old">${esc(compareWith!.name)}</span><span class="tag now" id="tag-now">Current</span>
       <input type="range" id="slider" min="0" max="100" value="50" aria-label="Move between the earlier version and the current one">`;
@@ -185,7 +203,7 @@ function dock(): string {
   const one = (action: string, i: Icon, name: string, off = false) => `<button data-do="${action}" ${off ? 'disabled' : ''}>${icon(i)}<span>${name}</span></button>`;
   switch (mode) {
     case 'view':
-      return one('mode:compare', 'compare', 'Compare versions') + one('mode:markup', 'note', 'Mark up') + one('mode:measure', 'length', 'Measure') + one('mode:pages', 'merge', 'Organize pages') + one(`open:${file().rel}`, 'open', 'Open in your program');
+      return one('mode:compare', 'compare', 'Compare versions') + one('mode:markup', 'note', 'Mark up') + one('mode:measure', 'length', 'Measure') + one('mode:pages', 'merge', 'Organize pages') + one(`open:${esc(file().rel)}`, 'open', 'Open in your program');
     case 'markup':
     case 'measure':
       return tools(TOOLS[mode]);
@@ -205,10 +223,10 @@ function saveButtons(): string {
 }
 
 function side(): string {
-  const title = doc ? `<p class="top">${esc(baseName(file().rel))}</p>` : '';
+  const title = doc ? `<p class="top">${esc(basename(file().rel))}</p>` : '';
   if (!doc) return title;
   if (mode === 'compare') {
-    const versions = versionsOf(view()!, file().rel);
+    const versions = versionsForFile();
     const list = versions.length ? `<div class="versions">${versions.map((x) => `<button data-do="compare-version:${x.id}" aria-pressed="${compareWith?.id === x.id}"><b>${esc(x.note || 'No note')}</b><small>${when(x.at)}, ${esc(x.by)}</small></button>`).join('')}</div>` : '';
     const n = result?.zones.length ?? 0;
     const summary = result
@@ -221,26 +239,27 @@ function side(): string {
     return `${title}<div class="big">${all.length}</div><p class="say">${all.length === 1 ? 'page' : 'pages'}. ${pageName(all[picked])} is selected.</p><p>Rotate it, move it or take it out with the tools below.</p>${saveButtons()}`;
   }
   if (mode === 'measure') {
-    const last = [...marks].reverse().find((m) => m.tool === tool);
+    const last = [...marks].reverse().find((m) => m.page===page&&m.tool === tool);
+    if(settingScale)return title+'<h2>Set scale</h2><p class="say" id="value">'+(reference?'Pick the second point.':'Click the two ends of a known distance.')+'</p>'+button('calibrate','length','Restart')+saveButtons();
     const info = TOOLS.measure.find(([t]) => t === tool);
     const options = SCALES.map(([name], i) => `<option value="${i}" ${!custom && i === scale ? 'selected' : ''}>${esc(name)}</option>`).join('');
     return `${title}<div class="big medium" id="value">${esc(last?.text ?? '0')}</div><p class="say">${info ? info[3] : 'Pick what to measure below.'}</p>
       <label>Drawing scale<select id="scale">${options}${custom ? '<option value="custom" selected>Set from a known length</option>' : ''}</select></label>
-      ${tool === 'length' && last ? button('calibrate', 'length', 'I know this length') : ''}
-      <p>The scale is the one printed on the sheet. If the PDF was shrunk, draw a known length and set it.</p>${saveButtons()}`;
+      ${button('calibrate','length','Set scale from two points')}
+      <p>Scale applies to this page only.</p>${saveButtons()}`;
   }
   if (mode === 'markup') {
     const info = TOOLS.markup.find(([t]) => t === tool);
     const total = threads().length + marks.filter((m) => m.tool !== 'reply').length;
     return `${title}${info ? `<p class="big medium">${info[2]}</p><p class="say">${info[3]}</p>` : `<div class="big">${total}</div><p class="say">${total === 1 ? 'comment' : 'comments'}. Pick a tool below to add one.</p>`}${commentList()}${saveButtons()}`;
   }
-  const versions = versionsOf(view()!, file().rel);
+  const versions = versionsForFile();
   return `${title}<div class="tools">${button('mode:markup', 'note', 'Mark up', 'main')}${button('mode:compare', 'compare', 'Compare')}</div>${versionForm()}
     ${versions.length ? `<div class="versions" id="versions"><p><b>Saved versions</b></p>${versions.map((x) => `<button data-do="compare-version:${x.id}"><b>${esc(x.note || 'No note')}</b><small>${when(x.at)}, ${esc(x.by)}</small></button>`).join('')}</div>` : '<div id="versions"></div>'}
     ${doc.comments.length ? `<p><b>${plural(threads().length, 'comment')}</b> in this PDF.</p>${commentList()}` : ''}${saveButtons()}`;
 }
 
-const versionForm = () => `<form data-form="version" data-rel="${esc(file().rel)}">${field('note', 'What changed?', '', 'placeholder="E.g. Moved the panel"')}<button class="main">Save version</button></form>`;
+const versionForm = () => linked ? '<button data-do="local-version">Save version of file on disk</button>' : `<form data-form="version" data-rel="${esc(file().rel)}">${field('note', 'What changed?', '', 'placeholder="E.g. Moved the panel"')}<button class="main">Save version</button></form>`;
 
 const threads = () => doc!.comments.filter((c) => !c.replyTo);
 const resolved = (id: string) =>
@@ -248,11 +267,11 @@ const resolved = (id: string) =>
 
 function commentList(): string {
   const mine = marks.map((m, i) => ({ m, i })).filter(({ m }) => m.tool !== 'reply');
-  const fresh = mine.map(({ m, i }) => `<article class="comment"><b>${esc(m.text || nameOf(m.tool))}</b><small>You, not saved yet${doc!.pages.length > 1 ? `, page ${m.page + 1}` : ''}</small><span class="row"><button class="plain" data-do="write-mark:${i}"><u>${m.text ? 'Edit' : 'Add text'}</u></button><button class="plain" data-do="mark-todo:${i}"><u>Make it a to-do</u></button></span></article>`);
+  const fresh = mine.map(({ m, i }) => `<article class="comment"><b>${esc(m.text || nameOf(m.tool))}</b><small>You, not saved yet${doc!.pages.length > 1 ? `, page ${m.page + 1}` : ''}</small><span class="row"><button class="plain" data-do="write-mark:${i}"><u>${m.text ? 'Edit' : 'Add text'}</u></button><button class="plain" data-do="remove-mark:${i}"><u>Delete</u></button></span></article>`);
   const known = threads().map((c) => {
     const answers = [...doc!.comments.filter((r) => r.replyTo === c.id && r.text), ...marks.filter((m) => m.replyTo === c.id && m.text).map((m) => ({ text: m.text, author: 'You' }))];
     const closed = resolved(c.id);
-    return `<article class="comment ${closed ? 'closed' : ''}"><button class="plain" data-do="go-comment:${esc(c.id)}"><b>${esc(c.text || c.subject || 'Mark without text')}</b></button><small>${esc(c.author || 'Unknown')}${c.at ? `, ${when(c.at)}` : ''}${doc!.pages.length > 1 ? `, page ${c.page + 1}` : ''}${closed ? '. Resolved' : ''}</small>${answers.map((a) => `<small class="answer">${esc(a.author)}: ${esc(a.text)}</small>`).join('')}<span class="row"><button class="plain" data-do="reply:${esc(c.id)}"><u>Reply</u></button>${closed ? '' : `<button class="plain" data-do="resolve:${esc(c.id)}"><u>Resolve</u></button>`}<button class="plain" data-do="comment-todo:${esc(c.id)}"><u>Make it a to-do</u></button></span></article>`;
+    return `<article class="comment ${closed ? 'closed' : ''}"><button class="plain" data-do="go-comment:${esc(c.id)}"><b>${esc(c.text || c.subject || 'Mark without text')}</b></button><small>${esc(c.author || 'Unknown')}${c.at ? `, ${when(c.at)}` : ''}${doc!.pages.length > 1 ? `, page ${c.page + 1}` : ''}${closed ? '. Resolved' : ''}</small>${answers.map((a) => `<small class="answer">${esc(a.author)}: ${esc(a.text)}</small>`).join('')}<span class="row"><button class="plain" data-do="reply:${esc(c.id)}"><u>Reply</u></button>${closed ? '' : `<button class="plain" data-do="resolve:${esc(c.id)}"><u>Resolve</u></button>`}</span></article>`;
   });
   return `<div class="comments">${[...fresh, ...known].join('')}</div>`;
 }
@@ -287,7 +306,7 @@ function bindScale() {
   pick.onchange = () => {
     if (pick.value === 'custom') return;
     custom = null;
-    scale = Number(pick.value);
+    scale = Number(pick.value); calibrated.set(page,currentScale());
     remeasure();
   };
 }
@@ -434,14 +453,14 @@ function goTo(area: { x: number; y: number; width: number; height: number }) {
 // ---------------------------------------------------------------- Comparing
 
 export async function compare(versionId = '') {
-  const versions = versionsOf(view()!, file().rel);
+  const versions = versionsForFile();
   const version: Version | undefined = versions.find((x) => x.id === versionId) ?? versions[0];
   mode = 'compare';
   if (!version) {
     result = null;
     return draw();
   }
-  await compareTo({ name: version.note || when(version.at), at: version.at, id: version.id }, () => api.readVersion(doc!.project, version.id));
+  await compareTo({ name: version.note || when(version.at), at: version.at, id: version.id }, () => linked?read(version.file):api.readVersion(doc!.project, version.id));
 }
 
 export async function compareFile() {
@@ -508,7 +527,7 @@ const markSize = () => Math.max(0.8, Math.min(6, Math.max(size().width, size().h
 
 function paintMarks() {
   const layer = $('#marks');
-  if (layer) layer.innerHTML = marks.filter((m) => m.page === page).map(toSvg).join('');
+  if (layer) layer.innerHTML = (reference?[...marks,reference]:marks).filter((m) => m.page === page).map(toSvg).join('');
 }
 
 function listen() {
@@ -550,6 +569,22 @@ function listen() {
     }
     const [x, y] = point(event);
     mark = { id: crypto.randomUUID(), tool: tool!, page, x, y, x2: x, y2: y, points: [[x, y]], text: '', at: Date.now(), size: markSize() };
+    if(settingScale){
+      const pickedMark=mark;mark=null;
+      if(!reference){reference=pickedMark;update();return}
+      const line=reference
+      line.x2=x;line.y2=y
+      if(Math.hypot(x-line.x,y-line.y)<1)return toast('Choose two different points.',true)
+      reference=null;update();askDistance(line);return
+    }
+    if(mark.tool==='symbol'){
+      const pointMark=mark;mark=null
+      ask('<h2>Symbol</h2><label>Choose a symbol<select name="symbol"><option>Check</option><option>Cross</option><option>Triangle</option><option>Circle</option></select></label>'+actions('Place'),data=>{
+        const shapes:Record<string,number[][]>={Check:[[-1,0],[-.3,.8],[1,-1]],Cross:[[-1,-1],[1,1],[0,0],[1,-1],[-1,1]],Triangle:[[0,-1],[1,1],[-1,1],[0,-1]],Circle:Array.from({length:41},(_,i)=>[Math.sin(i*Math.PI/20),Math.cos(i*Math.PI/20)])}
+        const symbol=String(data.get('symbol'))
+        add({...pointMark,tool:'pen',text:symbol,points:shapes[symbol].map(([a,b])=>[x+a*12*pointMark.size,y+b*12*pointMark.size])})
+      });return
+    }
     if (!isPoint(mark.tool)) return;
     const placed = mark;
     mark = null;
@@ -568,6 +603,10 @@ function listen() {
     if (grab) {
       shift = { x: grab.from.x + event.clientX - grab.x, y: grab.from.y + event.clientY - grab.y };
       return place();
+    }
+    if(reference&&settingScale){
+      [reference.x2,reference.y2]=point(event)
+      paintMarks();return
     }
     if (!mark) return;
     [mark.x2, mark.y2] = point(event);
@@ -602,6 +641,9 @@ function add(mark: Mark) {
 }
 
 export function useTool(name: string) {
+  if(settingScale&&name!=='count')return toast('Set the scale using two points first.')
+  if(name==='count'){settingScale=false;reference=null}
+  if(mode==='measure' && name!=='count' && !calibrated.has(page))return calibrate()
   tool = tool === name ? null : (name as Tool);
   update();
 }
@@ -618,22 +660,25 @@ export const writeMark = (index: number) =>
   writeText(nameOf(marks[index].tool), marks[index].text, (text) => { marks[index].text = text; update(); });
 
 function remeasure() {
-  for (const m of marks) if (m.tool === 'length' || m.tool === 'area') m.text = measure(m, currentScale());
+  for (const m of marks) if (m.page===page&&(m.tool === 'length' || m.tool === 'area')) m.text = measure(m, currentScale());
   update();
 }
 
 /** The person says how long the last line is, and the scale follows. */
-export function calibrate() {
-  const line = [...marks].reverse().find((m) => m.tool === 'length');
-  if (!line) return;
+export function calibrate(){
+  settingScale=true;reference=null;tool='length';update()
+}
+function askDistance(line:Mark){
   ask(
-    `<h2>How long is this line?</h2><div class="pair">${field('length', 'Real length', '', 'required inputmode="decimal"')}<label>Unit<select name="unit"><option value="m">meters</option><option value="ft">feet</option></select></label></div>${actions('Set scale')}`,
+    `<h2>Distance between these points</h2><div class="pair">${field('length', 'Real length', '', 'required inputmode="decimal"')}<label>Unit<select name="unit"><option value="m">meters</option><option value="cm">centimeters</option><option value="mm">millimeters</option><option value="ft">feet</option><option value="in">inches</option></select></label></div>${actions('Set scale')}`,
     (data) => {
-      const length = Number(String(data.get('length')).replace(',', '.'));
-      const unit = data.get('unit') as 'm' | 'ft';
+      const raw=String(data.get('unit'))
+      const length=Number(String(data.get('length')).replace(',','.'))/(raw==='mm'?1000:raw==='cm'?100:raw==='in'?12:1)
+      const unit=raw==='ft'||raw==='in'?'ft':'m'
+      if(!Number.isFinite(length))throw Error('Enter a valid distance.')
       if (!(length > 0)) throw new Error('Write a number, such as 3.5.');
       const drawn = Math.hypot(line.x2 - line.x, line.y2 - line.y) / 72 / 12;
-      custom = { ratio: (unit === 'm' ? length / 0.3048 : length) / drawn, unit };
+      custom = { ratio: (unit === 'm' ? length / 0.3048 : length) / drawn, unit }; calibrated.set(page,custom);settingScale=false;tool="length";
       remeasure();
     },
   );
@@ -654,7 +699,7 @@ export function goToComment(id: string) {
 export async function makeTodo(text: string) {
   const v = view()!;
   const sheet = v.scan.groups.flatMap((g) => g.sheets).find((s) => s.pdf?.rel === file().rel);
-  await api.saveTodo(v.project.id, { text: text || `Check a mark in ${baseName(file().rel)}`, about: sheet?.code ?? baseName(file().rel) });
+  await api.saveTodo(v.project.id, { text: text || `Check a mark in ${basename(file().rel)}`, about: sheet?.code ?? basename(file().rel) });
   toast('It is now in Redline too.');
   void refresh(v.project.id);
 }
@@ -705,13 +750,14 @@ export function pickPage(index: number) {
 export function turnPage(by: number) {
   page = Math.max(0, Math.min(doc!.pages.length - 1, page + by));
   zoom = 1;
+  custom=calibrated.get(page)??null;reference=null;settingScale=mode==='measure'&&!custom;if(settingScale)tool='length'
   if (mode === 'compare' && resultPage !== page) void compare(compareWith?.id);
   else draw();
 }
 
 // ---------------------------------------------------------------- Saving
 
-const stem = () => baseName(file().rel).replace(/\.pdf$/i, '');
+const stem = () => basename(file().rel).replace(/\.pdf$/i, '');
 const write = (bytes: Uint8Array, copy: boolean, name: string) =>
   api.savePdf(bytes, { project: doc!.project, rel: file().rel, copy, name, size: file().size, modified: file().modified });
 
@@ -720,7 +766,7 @@ export async function save(copy: boolean): Promise<boolean> {
   const bytes = await engine.call('build', [
     doc.bytes.slice(0),
     // Copied, because the engine takes over what it receives.
-    { marks: structuredClone(marks), pages: plan, merged: merged.map((m) => m.bytes.slice(0)), password: doc.password, author: state.status!.user },
+    { marks: structuredClone(marks), pages: plan, merged: merged.map((m) => m.bytes.slice(0)), password: doc.password, author: state.status?.user??'Scout' },
   ]);
   const saved = await write(bytes, copy, `${stem()} - marked.pdf`);
   if (!saved) return false;
@@ -732,22 +778,24 @@ export async function save(copy: boolean): Promise<boolean> {
     plan = null;
     merged = [];
     draw();
-    void refresh(project);
+    if(!linked) void refresh(project);
     return true;
   }
-  close();
+  const scales=new Map(calibrated)
+  close();if(!plan)scales.forEach((s,i)=>calibrated.set(i,s));custom=calibrated.get(keepPage)??null
   mode = keepMode;
   page = keepPage;
   const ticket = ++turn;
   await load(project, { ...info, size: saved.size, modified: saved.modified }, bytes.slice().buffer, password, ticket);
-  void refresh(project);
+  if(!linked) void refresh(project);
   return true;
 }
 
 export async function setMode(next: Mode) {
   if (!doc || busy) return;
   mode = next;
-  tool = null;
+  reference=null;settingScale=next==='measure'&&!calibrated.has(page)
+  tool=settingScale?'length':null;
   zoom = 1;
   if (next === 'compare' && (!result || resultPage !== page)) return compare();
   draw();
@@ -785,3 +833,5 @@ export function key(event: KeyboardEvent) {
   else if (event.key === 'PageDown' && doc && page < doc.pages.length - 1) turnPage(1);
   else if (event.key === 'PageUp' && doc && page > 0) turnPage(-1);
 }
+
+

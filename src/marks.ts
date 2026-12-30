@@ -3,7 +3,7 @@
 import type { PdfAnnotationObject } from '@embedpdf/models';
 
 export type Tool =
-  | 'note' | 'text' | 'cloud' | 'arrow' | 'shape' | 'highlight' | 'pen' | 'stamp'
+  | 'symbol' | 'note' | 'text' | 'cloud' | 'arrow' | 'shape' | 'highlight' | 'pen' | 'stamp'
   | 'length' | 'area' | 'count' | 'reply';
 
 export interface Mark {
@@ -115,7 +115,8 @@ export function toAnnotations(m: Mark, author: string): PdfAnnotationObject[] {
       }
       case 'highlight':
         return [{ ...base, id: m.id, type: TYPE.highlight, rect: rect(b), segmentRects: [rect(b)], strokeColor: YELLOW, contents: m.text, blendMode: MULTIPLY, subject: 'Highlight' }];
-      case 'pen': {
+      case 'symbol':
+    case 'pen': {
         const xs = m.points.map((p) => p[0]);
         const ys = m.points.map((p) => p[1]);
         const room = 2 * m.size;
@@ -186,6 +187,7 @@ export function toSvg(m: Mark): string {
       return `<rect ${at} ${red}/>`;
     case 'highlight':
       return `<rect ${at} fill="${YELLOW}" style="mix-blend-mode:multiply"/>`;
+    case 'symbol':
     case 'pen':
       return `<path d="M${m.points.map((p) => p.join(' ')).join('L')}" ${red} stroke-linecap="round" stroke-linejoin="round"/>`;
     case 'arrow': {
@@ -220,3 +222,4 @@ export function measure(m: Mark, scale: Scale): string {
   const inches = Math.round(length * 12);
   return `${Math.floor(inches / 12)}'-${inches % 12}"`;
 }
+

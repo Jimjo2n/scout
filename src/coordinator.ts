@@ -1,3 +1,6 @@
+import * as viewer from './viewer'
+import {notebook} from './notebook'
+import {drawing} from './drawing'
 import { invoke } from '@tauri-apps/api/core';
 import { api } from './api';
 import { esc, toast } from './ui';
@@ -116,6 +119,7 @@ function stack(p: Project, g: Group | undefined, i: number) {
 }
 let visible: Item[] = [];
 function render(enter = true) {
+ if(editing)return
   const scroll = window.scrollY;
   const focus = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.act : undefined;
   const p = project,
@@ -164,7 +168,7 @@ function table() {
     .join('')}</select></label>${button('layout', desk ? 'List view' : 'Desk view')}</div>
   <div class="records ${desk ? 'tiles' : ''}">
   ${desk ? '' : '<div class="record titles"><b>File / Location</b><b>Last modified</b><b>Versions</b><b>Status</b></div>'}
-  ${visible.map((f, i) => button('file:' + i, `<span><b>${esc(nameOf(f.path))}</b><small title="${esc(f.path)}">${esc(f.path)}</small></span><span>${date(f.last.modified)}${f.issue ? '<small>Last known</small>' : ''}</span><span>${f.versions.length ? 'V' + f.versions.length : '—'}</span><b class="${f.issue ? 'error' : changed(f) ? 'marked' : ''}">${f.issue || (changed(f) ? 'Changed' : 'Tracked')}</b>`, 'record')).join('')}</div>`;
+  ${visible.map((f, i) => button('file:' + i, `<span><b>${esc(nameOf(f.path))}</b><small title="${esc(f.path)}">${esc(f.path)}</small><small>${esc(revitStatus(f))}</small></span><span>${date(f.last.modified)}${f.issue ? '<small>Last known</small>' : ''}</span><span>${f.versions.length ? 'V' + f.versions.length : '—'}</span><b class="${f.issue ? 'error' : changed(f) ? 'marked' : ''}">${f.issue || (changed(f) ? 'Changed' : 'Tracked')}</b>`, 'record')).join('')}</div>`;
 }
 function modal(title: string, body: string, wide = false) {
   dlg.className = wide ? 'wide' : '';
@@ -340,19 +344,89 @@ function go(p?: Project, s?: Group) {
   render();
 }
 let current: Item, target: Project, targetSet: Group;
+type RevitModel={id:string,name:string,kind:string,at:number|null,indexed:number,sheets:{id:string,number:string,name:string}[]}
+let models:RevitModel[]=[]
+function revitStatus(f:Item){
+ if(!f.revit)return ''
+ const model=models.find(m=>m.id===f.revit?.model)
+ const sheet=model?.sheets.find(s=>s.id===f.revit?.sheet)
+ if(!model||!sheet)return 'Check Revit link'
+ return sheet.number+' · '+(!model.at?'No save recorded':model.at>f.last.modified?'Verify export':'File dated after save')
+}
+async function linkRevit(f:Item){
+ models=await invoke<RevitModel[]>('revit_models')
+ const options=models.flatMap(m=>m.sheets.map(s=>({model:m.id,sheet:s.id,label:m.name+' / '+s.number+' — '+s.name})))
+ modal('Link to Revit',options.length?'<input id="filter" placeholder="Find a model or sheet"><div id="sheets"></div>':'<p>In Revit, choose Add-Ins → Scout → Link to Scout. Reopen this dialog to select a sheet.</p>')
+ const filter=dlg.querySelector<HTMLInputElement>('#filter')
+ function show(){
+ const box=dlg.querySelector<HTMLElement>('#sheets')!
+ box.replaceChildren()
+ for(const o of options.filter(o=>o.label.toLowerCase().includes(filter!.value.toLowerCase())).slice(0,100)){
+ const b=document.createElement('button');b.textContent=o.label
+ b.onclick=()=>{f.revit={model:o.model,sheet:o.sheet};save().then(()=>{details(f);render(false)}).catch(fail)}
+ box.append(b)
+ }
+ }
+ if(filter){filter.oninput=show;show()}
+}
+let editing=false
+async function reviewPdf(mode:viewer.Mode='markup'){
+ dlg.close();dlg.className='';app.className='';editing=true
+ await viewer.openLinked(current,mode)
+}
+function leavePdf(){
+ viewer.exitLinked();editing=false;dlg.close();render();void refresh(project!).catch(fail)
+}
+async function pdfCommand(action:string){
+ const cut=action.indexOf(':'),cmd=cut<0?action:action.slice(0,cut),value=action.slice(cut+1),i=Number(value)
+ switch(cmd){
+ case 'close-dialog':return dlg.close()
+ case 'leave-viewer':return viewer.leave(leavePdf)
+ case 'discard':return leavePdf()
+ case 'mode':return viewer.setMode(value as viewer.Mode)
+ case 'zoom':return viewer.zoomTo(value)
+ case 'zone':return viewer.goToZone(i)
+ case 'tool':return viewer.useTool(value)
+ case 'undo':return viewer.undo()
+ case 'calibrate':return viewer.calibrate()
+ case 'turn-page':return viewer.turnPage(i)
+ case 'pick-page':return viewer.pickPage(i)
+ case 'page':return viewer.pageTool(value)
+ case 'compare-version':return viewer.compare(value)
+ case 'compare-file':return viewer.compareFile()
+ case 'write-mark':return viewer.writeMark(i)
+ case 'remove-mark':return viewer.removeMark(i)
+ case 'go-comment':return viewer.goToComment(value)
+ case 'reply':return viewer.reply(value)
+ case 'resolve':return viewer.resolve(value)
+ case 'save-pdf':return viewer.save(false)
+ case 'save-pdf-as':return viewer.save(true)
+ case 'open':return act('open')
+ case 'local-version':return act('version')
+ }
+}
+addEventListener('resize',()=>{if(editing)viewer.resized()})
+window.addEventListener('keydown',e=>{if(editing&&!dlg.open)viewer.key(e)})
+document.addEventListener('click',e=>{
+ if(!editing)return
+ const code=(e.target as Element).closest<HTMLElement>('[data-do]')?.dataset.do
+ if(code)pdfCommand(code).catch(fail)
+})
 function details(f: Item) {
   current = f;
   modal(
     nameOf(f.path),
     `<p class="location">${esc(f.path)}</p>
     <p>Last modified · ${date(f.last.modified)} ${esc(f.issue)}</p>
-    <div class="tools">${button('show', 'Show in folder')}${/\.(pdf|dwg)$/i.test(f.path) ? button('open', 'Open') : ''}
+    <div class="tools">${/\.pdf$/i.test(f.path)?button('markup','Mark up PDF','main')+button('measure','Measure'):/\.dwg$/i.test(f.path)?button('dwg','View layouts','main'):''}
+    ${/\.(pdf|dwg)$/i.test(f.path)?button('revit','Link to Revit'):''}${f.revit?button('unrevit','Unlink sheet')+'<p>'+esc(revitStatus(f))+' · Last recorded save or sync '+date(models.find(m=>m.id===f.revit?.model)?.at??0)+'</p>':''}
+    ${button('show', 'Show in folder')}${/\.(pdf|dwg)$/i.test(f.path) ? button('open', 'Open') : ''}
     ${button('version', 'Save version', 'main')}${changed(f) && !f.issue ? button('review', 'Mark as reviewed') : ''}${button('detach', 'Remove from set')}</div>
     <h3>Saved versions</h3>${
       f.versions
         .map(
           (v, i) =>
-            `<div class="folder"><span>V${i + 1} · ${date(v.at)}<small>${esc(v.note)}</small></span>${button('saved:' + i, 'Show copy')}${/\.pdf$/i.test(f.path) ? button('compare:' + i, 'Compare') : ''}</div>`,
+            `<div class="folder"><span>V${i + 1} · ${date(v.at)}<small>${esc(v.note)}</small></span>${button('saved:' + i, 'Show copy')}${/\.(pdf|dwg)$/i.test(f.path) ? button('compare:' + i, 'Compare') : ''}</div>`,
         )
         .reverse()
         .join('') || '<p>Save a copy before the original changes.</p>'
@@ -438,7 +512,7 @@ async function act(code: string) {
       target = projects[i];
       return modal(
         target.name,
-        `<div class="tools">${button('project:' + i, 'Open')}${button('check', 'Refresh')}${button('edit', 'Edit project & folders')}${button('remove', 'Remove from Scout')}</div>`,
+        `<div class="tools">${button('project:' + i, 'Open')}${button('project-notes','Notes')}${button('check', 'Refresh')}${button('edit', 'Edit project & folders')}${button('remove', 'Remove from Scout')}</div>`,
       );
     case 'check':
       dlg.close();
@@ -459,7 +533,7 @@ async function act(code: string) {
       targetSet = p.sets[i];
       return modal(
         targetSet.name,
-        `<div class="tools">${button('set:' + i, 'Open')}${button('manage', 'Edit set')}${button('removeSet', 'Remove set')}</div>`,
+        `<div class="tools">${button('set:' + i, 'Open')}${button('set-notes','Notes')}${button('manage', 'Edit set')}${button('removeSet', 'Remove set')}</div>`,
       );
     case 'removeSet':
       return confirmAction('Remove set?', 'Original files and saved versions will stay on disk.', 'deleteSet');
@@ -483,6 +557,15 @@ async function act(code: string) {
       return render();
     case 'file':
       return details(visible[i]);
+    case 'project-notes':case 'set-notes':{
+      const pr=op==='project-notes'?target:p
+      return notebook(dlg,pr,op==='set-notes'?targetSet:undefined,save,(s,f)=>{go(pr,s);if(f)details(f)})
+    }
+    case 'markup': return reviewPdf()
+    case 'measure':return reviewPdf('measure')
+    case 'dwg':return drawing(dlg,current)
+    case 'revit':return linkRevit(current)
+    case 'unrevit':delete current.revit;await save();render(false);return details(current)
     case 'open':
     case 'show':
     case 'saved':
@@ -522,7 +605,7 @@ async function act(code: string) {
       return;
     }
     case 'compare':
-      return compare(current, i);
+      return /\.dwg$/i.test(current.path)?drawing(dlg,current,i):compare(current, i);
   }
 }
 document.addEventListener('click', (e) => {
@@ -554,6 +637,7 @@ dlg.onkeydown = (e) => {
 };
 app.onmouseover = (e) => look(app.querySelector('.eyes'), (e.target as Element).closest('button'));
 function poll() {
+  void invoke<RevitModel[]>('revit_models').then(items=>{models=items;if(project)render(false)}).catch(()=>{})
   for (const p of projects) if (!p.hidden) void refresh(p).catch(fail);
 }
 invoke<string>('workspace')
@@ -565,3 +649,5 @@ invoke<string>('workspace')
     setInterval(poll, 45000);
   })
   .catch(fail);
+
+
