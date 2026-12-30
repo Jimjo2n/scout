@@ -162,7 +162,7 @@ function stage(): string {
     if (!result) {
       return `<div class="nothing"><h2>${versionsOf(view()!, file().rel).length ? 'Comparing' : 'There is no saved version yet'}</h2><p>${versionsOf(view()!, file().rel).length ? '' : 'Save a version now, or compare with another PDF.'}</p></div>`;
     }
-    return `<div class="sheet-view reveal" id="sheet"><canvas id="before"></canvas><canvas id="after"></canvas><i class="finder" id="zone"></i><i class="split" id="split"></i><span class="tag old" id="tag-old">${esc(compareWith!.name)}</span><span class="tag now" id="tag-now">Current</span></div>
+    return `<div class="sheet-view reveal" id="sheet"><canvas id="before"></canvas><canvas id="after"></canvas><i class="finder" id="zone"></i><i class="split" id="split"></i></div><span class="tag old" id="tag-old">${esc(compareWith!.name)}</span><span class="tag now" id="tag-now">Current</span>
       <input type="range" id="slider" min="0" max="100" value="50" aria-label="Move between the earlier version and the current one">`;
   }
   return `<div class="sheet-view" id="sheet"><canvas id="base"></canvas><canvas id="detail"></canvas>${overlay()}</div>`;
@@ -229,7 +229,8 @@ function side(): string {
   }
   if (mode === 'markup') {
     const info = TOOLS.markup.find(([t]) => t === tool);
-    return `${title}${info ? `<p class="big medium">${info[2]}</p><p class="say">${info[3]}</p>` : `<div class="big">${threads().length + marks.filter((m) => m.tool !== 'reply').length}</div><p class="say">comments. Pick a tool below to add one.</p>`}${commentList()}${saveButtons()}`;
+    const total = threads().length + marks.filter((m) => m.tool !== 'reply').length;
+    return `${title}${info ? `<p class="big medium">${info[2]}</p><p class="say">${info[3]}</p>` : `<div class="big">${total}</div><p class="say">${total === 1 ? 'comment' : 'comments'}. Pick a tool below to add one.</p>`}${commentList()}${saveButtons()}`;
   }
   const versions = versionsOf(view()!, file().rel);
   return `${title}<div class="tools">${button('mode:markup', 'note', 'Mark up', 'main')}${button('mode:compare', 'compare', 'Compare')}</div>${versionForm()}
@@ -476,8 +477,8 @@ function split(percent: number) {
   if (!after) return;
   after.style.clipPath = `inset(0 0 0 ${percent}%)`;
   $('#split')!.style.left = `${percent}%`;
-  $('#tag-old')!.hidden = percent < 12;
-  $('#tag-now')!.hidden = percent > 88;
+  $('#tag-old')!.hidden = percent < 1;
+  $('#tag-now')!.hidden = percent > 99;
 }
 
 export function goToZone(index: number) {

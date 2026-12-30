@@ -9,16 +9,16 @@ Scout is a Windows app for teams that work with drawings. It reads the folders y
 The full idea is a very simple GitHub for project files: save versions, see what changed, keep tasks in one place and record what was delivered, without learning any new words.
 
 > [!IMPORTANT]
-> **[Check](#check) works today.** The other five features are designed but cannot be used yet. The animations are illustrations, not screen recordings.
+> The animations are illustrations, not screen recordings. PDF tools have not been tested yet with files marked up in Bluebeam Revu or Acrobat, so keep a copy of important documents.
 
 | | What it answers | Status |
 | --- | --- | --- |
 | [**Check**](#check) | What is not exported yet, and what is out of date? | **Available** |
-| [**Gather**](#gather) | Which files belong together? | Planned |
-| [**Compare**](#compare) | What changed between two versions? | Planned |
-| [**Redline**](#redline) | What needs fixing, and who is on it? | Planned |
-| [**Deliver**](#deliver) | What was sent, and when? | Planned |
-| [**Resume**](#resume) | Where did the project stop? | Planned |
+| [**Gather**](#gather) | Which files belong together? | **Available** |
+| [**Compare**](#compare) | What changed between two versions? | **Available** |
+| [**Redline**](#redline) | What needs fixing, and who is on it? | **Available** |
+| [**Deliver**](#deliver) | What was sent, and when? | **Available** |
+| [**Resume**](#resume) | Where did the project stop? | **Available** |
 
 ## Check
 
@@ -34,7 +34,7 @@ The full idea is a very simple GitHub for project files: save versions, see what
 - **What is in the wrong place.** It finds files saved in the wrong folder.
 - **Search across projects.** Find a sheet without remembering which folder it is in.
 
-Scout never moves, changes or deletes your project files. It does not read the Revit model either: when someone changes it, you log the change by hand.
+Scout never moves or deletes your project files, and it only changes a PDF when you press **Save** in the viewer. It does not read the Revit model either: when someone changes it, you log the change by hand.
 
 ## Gather
 
@@ -42,9 +42,9 @@ Scout never moves, changes or deletes your project files. It does not read the R
 
 ### Any file, even if it lives in another folder
 
-`Planned`
+`Available`
 
-A set groups what belongs together: PDF, DWG, RVT, ZIP or any other format, from OneDrive or from the ACC folder on your computer. Nothing is moved or copied. When a file changes, the set shows it.
+A set groups what belongs together: PDF, DWG, RVT, ZIP or any other format, from OneDrive or from the ACC folder on your computer. Nothing is moved or copied. Choose files one by one or include everything that arrives in a folder. When a file changes, the set shows it.
 
 ## Compare
 
@@ -52,10 +52,11 @@ A set groups what belongs together: PDF, DWG, RVT, ZIP or any other format, from
 
 ### Two versions, one look
 
-`Planned`
+`Available`
 
 - **Save a version** and write one line about what changed.
 - **Overlay two PDFs.** Removed items appear in red and added items in blue.
+- **Jump to each change.** Scout frames the places that are different.
 - **Go back to an earlier version:** open it or save it as a copy.
 
 ## Redline
@@ -64,12 +65,16 @@ A set groups what belongs together: PDF, DWG, RVT, ZIP or any other format, from
 
 ### Every mark can be a task
 
-`Planned`
+`Available`
 
-- **Mark up the PDF** with notes, clouds, arrows, dimensions and highlights. The goal is for Bluebeam and Acrobat to read and edit them too.
-- **Give it an owner.** The mark joins the task list and is closed once it is resolved.
-- **Edit the document.** Reorder, merge, split and rotate pages, or fill in and sign.
+- **Mark up the PDF** with notes, text, clouds, arrows, rectangles, highlights, pen and stamps. They are saved as standard PDF comments, so other programs can read them.
+- **Measure** lengths and areas at the scale of the sheet, and count symbols.
+- **Read and answer comments** that are already in the PDF, and resolve them.
+- **Give it an owner.** Any mark can join the to-do list and is closed once it is resolved.
+- **Organize pages.** Rotate, move, remove, extract and merge.
 - **Save to the same file or to another folder.** You decide when a PDF is changed.
+
+Planned: fill in and sign, redact, watermark, recognize text and edit the original text.
 
 ## Deliver
 
@@ -77,9 +82,9 @@ A set groups what belongs together: PDF, DWG, RVT, ZIP or any other format, from
 
 ### What you sent stays as you sent it
 
-`Planned`
+`Available`
 
-Pick a set and Scout freezes it in a dated ZIP. If it goes to ACC, Scout shows what will be uploaded and waits for your confirmation. Every delivery is kept on record.
+Pick a set and Scout freezes it in a dated ZIP. To send it through ACC, save a copy in its Desktop Connector folder. Every delivery is kept on record.
 
 ## Resume
 
@@ -87,19 +92,19 @@ Pick a set and Scout freezes it in a dated ZIP. If it goes to ACC, Scout shows w
 
 ### Come back without asking where things stand
 
-`Planned`
+`Available`
 
 The history shows what changed since your last visit. The project card holds the status, the contacts and the next step, so someone else can carry on with the work.
 
 ## Install
 
-The current version has its interface in Spanish.
-
 1. Download `Scout.exe` from the [latest release](../../releases/latest).
 2. Open it. If Windows says it protected your PC, choose **More info** and then **Run anyway**. The message appears because the program is not digitally signed.
 3. Choose the shared folder. **Everyone on the team must choose the same one.** If a teammate already uses Scout, that folder is marked as having the team's list.
 
-You get a shortcut on the desktop and in the Start menu, and Scout keeps itself up to date. To uninstall it, run `Scout.exe --desinstalar`; the team's list is not deleted.
+You get a shortcut on the desktop and in the Start menu, and Scout keeps itself up to date. Copies of Scout 1.0 move to this version by themselves. To uninstall it, run `Scout.exe --uninstall`; the team's list is not deleted.
+
+Animations can be turned off in **Settings**. Scout also follows the Windows setting that reduces them.
 
 <details>
 <summary><b>How it recognizes projects and sheets</b></summary>
@@ -109,7 +114,7 @@ You get a shortcut on the desktop and in the Start menu, and Scout keeps itself 
 - **PDF date:** the creation date stored inside the file, even if it was copied later. If there is none, or the file is only in the cloud, Scout uses the file date.
 - **DWG date:** the file date, which changes when someone edits and saves it.
 - **Preview:** it shows the first page of each PDF. Files that are only in the cloud appear with their code, because showing them would mean downloading them.
-- **Where the list is kept:** in `_SCOUT`, its own folder inside the shared library. Paths are stored without the Windows user name.
+- **Where the list is kept:** in `_SCOUT`, its own folder inside the shared library, together with to-dos, sets, saved versions and deliveries. Paths are stored without the Windows user name. Versions are full copies, so they take up space in OneDrive.
 
 The information depends on OneDrive: while it is paused, new files from other people do not show up.
 
@@ -117,8 +122,8 @@ The information depends on OneDrive: while it is paused, new files from other pe
 
 ## Code
 
-The current version is written in Go. The next one will be built in Rust, with Tauri and TypeScript. To build it, publish it or hand it over, see [Maintaining Scout](docs/MAINTAINING.md).
+Scout is written in Rust, with Tauri and TypeScript. To build it, publish it or hand it over, see [Maintaining Scout](docs/MAINTAINING.md).
 
 ## License
 
-[GPL v3](LICENSE). The Archivo typeface uses the [SIL Open Font License](licencias/Archivo-OFL.txt), and PDF.js uses [Apache 2.0](licencias/pdfjs-Apache-2.0.txt).
+[GPL v3](LICENSE). The Archivo typeface uses the [SIL Open Font License](licenses/Archivo-OFL.txt). PDFs are read and written with [PDFium](licenses/PDFium.txt) and [EmbedPDF](licenses/EmbedPDF-MIT.txt).

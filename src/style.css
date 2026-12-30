@@ -223,9 +223,9 @@ label { display: grid; gap: 5px; font-weight: 650; font-size: 15px; }
 .split { position: absolute; top: -14px; bottom: -14px; width: 6px; margin-left: -3px; background: var(--yellow); cursor: ew-resize; }
 .split::after { content: ""; position: absolute; top: 50%; left: -15px; width: 36px; height: 36px; margin-top: -18px; border: 3px solid var(--ink); background: linear-gradient(var(--ink), var(--ink)) 9px 6px / 3px 18px no-repeat, linear-gradient(var(--ink), var(--ink)) 18px 6px / 3px 18px no-repeat, var(--yellow); }
 #slider { position: absolute; left: var(--side); bottom: 16px; width: 220px; accent-color: var(--yellow); background: none; border: 0; padding: 0; min-height: 30px; }
-.tag { position: absolute; top: 10px; background: var(--ink); color: var(--white); padding: 3px 10px; font-size: 14px; font-weight: 650; pointer-events: none; max-width: 40%; }
-.tag.old { left: 10px; }
-.tag.now { right: 10px; }
+.tag { position: absolute; top: 0; background: var(--ink); color: var(--white); padding: 3px 10px; font-size: 14px; font-weight: 650; pointer-events: none; max-width: 40%; }
+.tag.old { left: 18px; }
+.tag.now { right: 18px; }
 #zone { opacity: 0; --corner: var(--red); transition: left .45s var(--ease), top .45s var(--ease), width .45s var(--ease), height .45s var(--ease); margin: -10px; padding: 10px; box-sizing: content-box; }
 #zone.instant { transition: none; }
 #zone::before, #zone::after { border-width: 0; }
@@ -236,10 +236,10 @@ label { display: grid; gap: 5px; font-weight: 650; font-size: 15px; }
 .zoom button:hover { transform: none; background: var(--violet); }
 .dock { display: flex; flex-wrap: wrap; background: var(--ink); --accent: var(--white); }
 .dock button { border: 0; flex-direction: column; gap: 5px; padding: 11px 8px; font-size: 14px; flex: 1 0 auto; min-width: 80px; }
-.dock button:hover:not(:disabled) { transform: none; background: var(--violet); }
+.dock button:hover:not(:disabled, [aria-pressed=true]) { transform: none; background: var(--violet); }
 .dock svg { transition: transform .22s var(--ease); }
 .dock button:hover:not(:disabled) svg { transform: translateY(-3px) scale(1.12); }
-.dock button[aria-pressed=true] { background: var(--yellow); color: var(--ink); }
+.dock button[aria-pressed=true], .dock button[aria-pressed=true]:hover { background: var(--yellow); color: var(--ink); }
 .pages { height: 100%; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 34px; align-content: start; padding: 14px var(--side) 30px; cursor: default; }
 .pages button { display: block; border: 0; padding: 0; text-align: left; }
 .pages button > span { display: grid; place-items: center; aspect-ratio: 1; margin-bottom: 12px; border: 6px solid transparent; }

@@ -11,6 +11,9 @@ use std::sync::LazyLock;
 static INFO: LazyLock<BytesRegex> = LazyLock::new(|| {
     BytesRegex::new(r"(?s-u)/CreationDate\s*(\(.{0,80}?\)|<[0-9A-Fa-f\s]{0,200}>)").unwrap()
 });
+/// Keys that comments and attached files have and the document information never has.
+static NOT_INFO: LazyLock<BytesRegex> =
+    LazyLock::new(|| BytesRegex::new(r"(?-u)/(?:Rect|Subtype|CheckSum|Size)\b").unwrap());
 static XMP: LazyLock<BytesRegex> = LazyLock::new(|| {
     BytesRegex::new(r#"(?-u)(?:<xmp:CreateDate>|xmp:CreateDate=["'])\s*([0-9T:+\-.Z]{10,35})"#)
         .unwrap()
@@ -84,9 +87,43 @@ pub fn find(bytes: &[u8]) -> Option<i64> {
     plausible(Local.from_local_datetime(&naive).earliest()?.with_timezone(&Utc))
 }
 
+/// The dictionary that holds the byte at `at`.
+fn dictionary_around(bytes: &[u8], at: usize) -> &[u8] {
+    const FAR: usize = 64 << 10;
+    let (mut start, mut depth) = (at, 0);
+    while start > at.saturating_sub(FAR) {
+        start -= 1;
+        match &bytes[start..(start + 2).min(bytes.len())] {
+            b">>" => depth += 1,
+            b"<<" if depth == 0 => break,
+            b"<<" => depth -= 1,
+            _ => continue,
+        }
+        start = start.saturating_sub(1);
+    }
+    let (mut end, mut depth) = (at, 0);
+    while end + 2 <= bytes.len().min(at + FAR) {
+        match &bytes[end..end + 2] {
+            b"<<" => depth += 1,
+            b">>" if depth == 0 => break,
+            b">>" => depth -= 1,
+            _ => {
+                end += 1;
+                continue;
+            }
+        }
+        end += 2;
+    }
+    &bytes[start..end]
+}
+
 fn find_info(bytes: &[u8]) -> Option<i64> {
     let all: Vec<_> = INFO.captures_iter(bytes).collect();
     all.iter().rev().find_map(|found| {
+        // Every comment has its own date, which says nothing about when the sheet was exported.
+        if NOT_INFO.is_match(dictionary_around(bytes, found.get(0)?.start())) {
+            return None;
+        }
         let value = &found[1];
         let mut raw = value[1..value.len() - 1].to_vec();
         if value[0] == b'<' {
@@ -156,6 +193,11 @@ mod tests {
             ("utc", pdf("D:20260304162005Z")),
             ("utf16", format!("/CreationDate <FEFF{hex}>").into_bytes()),
             ("compressed", compressed),
+            ("comments", [
+                pdf("D:20260304162005Z"),
+                b"<</AP<</N 9 0 R>>/CreationDate(D:20260909000000Z)/Rect[0 0 1 1]/Subtype/Square>>".to_vec(),
+                b"<</Params<</CreationDate(D:20260909000000Z)/Size 5>>>>".to_vec(),
+            ].concat()),
             ("xmp", b"<xmp:CreateDate>2026-03-04T10:20:05-06:00</xmp:CreateDate>".to_vec()),
             ("large", large),
         ];

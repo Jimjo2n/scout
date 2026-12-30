@@ -77,7 +77,7 @@ const PAGES: Record<Tab, (v: ProjectView) => string> = {
         const status = !now ? 'The file is no longer in the folder' : v.differs.includes(rel) ? 'Changed since the last version' : 'Same as the last version';
         const pdf = extension(rel) === 'PDF';
         return `<section class="history" style="--k:${i}"><div class="line ${v.differs.includes(rel) || !now ? 'hot' : ''}"><span class="ext ${extension(rel)}">${extension(rel)}</span><span><b>${esc(baseName(rel))}</b><small>${status}</small></span>${pdf && now ? button(`compare:${rel}`, 'compare', 'Compare', 'main') : ''}</div>
-          <ol>${list.map((x) => `<li><span><b>${esc(x.note || 'No note')}</b><small>${when(x.at)}, ${esc(x.by)}</small></span><span class="row">${pdf && now ? button(`compare:${rel}:${x.id}`, 'compare', 'Compare') : ''}${button(`open-version:${x.id}`, 'open', 'Open')}${button(`copy-version:${x.id}`, 'save', 'Save a copy')}</span></li>`).join('')}</ol></section>`;
+          <ol>${list.map((x, n) => `<li><span><b>${esc(x.note || 'No note')}</b><small>${when(x.at)}, ${esc(x.by)}</small></span><span class="row">${pdf && now && n ? button(`compare:${rel}:${x.id}`, 'compare', 'Compare') : ''}${button(`open-version:${x.id}`, 'open', 'Open')}${button(`copy-version:${x.id}`, 'save', 'Save a copy')}</span></li>`).join('')}</ol></section>`;
       })
       .join('')}</div>`;
   },

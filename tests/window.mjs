@@ -1,0 +1,135 @@
+// Walks through the installed app on Windows, with a real window and invented projects.
+//   node tests/window.mjs <Scout.exe> <folder for screenshots>
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright-core';
+import { createSample, sheet } from './sample.mjs';
+
+const [exe, shots] = process.argv.slice(2);
+mkdirSync(shots, { recursive: true });
+const base = mkdtempSync(join(tmpdir(), 'scout-'));
+const [root, data] = [join(base, 'shared'), join(base, 'data')];
+createSample(root);
+mkdirSync(data);
+writeFileSync(join(data, 'settings.json'), JSON.stringify({ root, animations: true }));
+
+const app = spawn(exe, ['--portable'], {
+  env: { ...process.env, SCOUT_DATA: data, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' },
+  stdio: 'inherit',
+});
+let browser;
+for (let i = 0; i < 60 && !browser; i++) {
+  await sleep(1000);
+  browser = await chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => null);
+}
+assert(browser, 'the window did not open');
+const page = browser.contexts()[0].pages()[0];
+page.setDefaultTimeout(20_000);
+const problems = [];
+page.on('pageerror', (e) => problems.push(e.message));
+page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+
+let count = 0;
+async function step(name, run) {
+  await run();
+  await sleep(900);
+  count++;
+  await page.screenshot({ path: join(shots, `${String(count).padStart(2, '0')}-${name}.png`) });
+  assert.equal(await page.locator('#toast.bad:not(:empty)').count(), 0, `${name} showed an error`);
+  console.log('ok', name);
+}
+const drag = async (from, to) => {
+  const box = await page.locator('#sheet').boundingBox();
+  const at = ([x, y]) => [box.x + box.width * x, box.y + box.height * y];
+  await page.mouse.move(...at(from));
+  await page.mouse.down();
+  await page.mouse.move(...at(to), { steps: 4 });
+  await page.mouse.up();
+};
+
+try {
+  await step('add', async () => {
+    await page.click('[data-do=add-project]');
+    await page.waitForSelector('.check');
+    for (const box of await page.$$('.check input')) await box.check();
+    await page.click('dialog .main');
+    await page.waitForSelector('.stack .alert:has-text("behind")');
+  });
+  await step('check', async () => {
+    await page.click('.stack:has-text("NORTH")');
+    await page.waitForSelector('.sheet .paper img');
+    assert.equal(await page.locator('.sheet').count(), 6);
+  });
+  await step('version', async () => {
+    await page.click('[data-code=E02]');
+    await page.fill('#f-note', 'Before moving the panel');
+    await page.click('.panel form .main');
+    await page.waitForSelector('#saved:has-text("Before moving")');
+  });
+  await step('set', async () => {
+    await page.click('[data-do="tab:gather"]');
+    for (const i of [0, 1, 2]) await page.locator('.file').nth(i).click({ position: { x: 200, y: 20 } });
+    await page.fill('#f-name', 'Client delivery');
+    await page.click('.panel form .main');
+    await page.waitForSelector('.set[aria-pressed=true]');
+  });
+  await step('delivery', async () => {
+    await page.click('[data-do^="deliver-set"]');
+    await page.click('.panel form .main');
+    await page.waitForSelector('[data-delivery]');
+  });
+  await step('markup', async () => {
+    await page.click('[data-do="tab:check"]');
+    await page.click('[data-code=E03]');
+    await page.click('.panel [data-do^="markup"]');
+    await page.waitForSelector('.comment:has-text("Confirm the height")');
+    await page.click('[data-do="tool:cloud"]');
+    await sleep(600);
+    await drag([0.2, 0.3], [0.35, 0.5]);
+    await page.waitForSelector('.comment:has-text("Cloud")');
+  });
+  await step('saved', async () => {
+    await page.click('[data-do="save-pdf"]');
+    await page.waitForSelector('#toast:has-text("Saved in the same PDF")');
+    await page.waitForSelector('.comment >> nth=1');
+  });
+  await step('compare', async () => {
+    await page.click('[data-do="leave-viewer"]');
+    const pdf = join(root, '101. NORTH CLINIC/03. DRAWINGS/02. ELECTRICAL/PDF/E02 - LIGHTING PLAN.pdf');
+    writeFileSync(pdf, sheet({ code: 'E02', name: 'LIGHTING PLAN', date: new Date(), change: true }), 'latin1');
+    await page.waitForSelector('[data-do="tab:compare"] em', { timeout: 40_000 });
+    await page.click('[data-do="tab:compare"]');
+    await page.click('.history [data-do^="compare:"]');
+    await page.waitForSelector('#after');
+    assert((await page.locator('.dock button').count()) >= 3);
+  });
+  await step('history', async () => {
+    await page.click('[data-do="leave-viewer"]');
+    await page.click('[data-do="tab:resume"]');
+    await page.waitForSelector('.event:has-text("delivered")');
+  });
+  await step('settings', async () => {
+    await page.click('[data-do=home]');
+    await page.waitForSelector('.stack');
+    await page.click('[data-do=settings]');
+    await page.click('.switch');
+    await sleep(500);
+    assert(await page.evaluate(() => document.documentElement.hasAttribute('data-still')));
+    assert.equal(JSON.parse(readFileSync(join(data, 'settings.json'), 'utf8')).animations, false);
+  });
+  const projects = join(root, '_SCOUT', 'projects');
+  assert(readdirSync(projects).some((p) => existsSync(join(projects, p, 'deliveries'))), 'the delivery was not shared');
+  assert.deepEqual(problems, []);
+} catch (error) {
+  await page.screenshot({ path: join(shots, 'failed.png') }).catch(() => {});
+  console.log(problems);
+  console.error(error);
+  process.exitCode = 1;
+} finally {
+  app.kill();
+}
+process.exit();

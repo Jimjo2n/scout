@@ -51,7 +51,7 @@ function box(m: Mark) {
 
 function label(m: Mark, text: string) {
   const height = 12 * m.size;
-  const width = Math.max(text.length * height * 0.58, height * 2) + height * 0.6;
+  const width = Math.max(text.length * height * 0.72, height * 2) + height;
   return { width, height: height * 1.5, font: height };
 }
 
