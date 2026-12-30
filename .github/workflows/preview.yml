@@ -23,3 +23,14 @@ jobs:
       - run: npm run build
       - run: cargo test --manifest-path src-tauri/Cargo.toml
       - run: npx tauri build --no-bundle
+      - run: Copy-Item src-tauri/target/release/scout.exe Scout.exe
+      - run: node tests/coordinator.mjs ./Scout.exe screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview-screenshots
+          path: screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Scout-Windows
+          path: Scout.exe
