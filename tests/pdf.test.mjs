@@ -84,7 +84,7 @@ test('reads the comments of other programs', async () => {
 
 test('adds every kind of mark without touching what was there', async () => {
   const original = pdf();
-  const tools = ['note', 'text', 'cloud', 'arrow', 'shape', 'highlight', 'pen', 'stamp', 'length', 'area', 'count'];
+  const tools = ['note', 'text', 'cloud', 'arrow', 'line', 'ellipse', 'strike', 'underline', 'shape', 'highlight', 'pen', 'stamp', 'length', 'area', 'count'];
   const marks = tools.map((t) => mark(t, { points: [[300, 300], [320, 340], [350, 310]] }));
   marks.push(mark('reply', { replyTo: 'cloud1', state: 'Completed', text: 'Done' }));
   const out = await call('build', copy(original), plan({ marks }));
@@ -146,3 +146,4 @@ test('explains why a PDF does not open', async () => {
   await assert.rejects(call('open', copy(new TextEncoder().encode('not a pdf'))), /damaged/);
   assert.ok(readFileSync(wasm).length > 1e6);
 });
+

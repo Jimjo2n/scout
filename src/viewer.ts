@@ -33,6 +33,10 @@ const TOOLS: Record<'markup' | 'measure', [Tool, Icon, string, string][]> = {
     ['text', 'text', 'Text', 'Click where the text should go.'],
     ['cloud', 'cloud', 'Cloud', 'Drag around what changed.'],
     ['arrow', 'arrow', 'Arrow', 'Drag towards the point you mean.'],
+    ['line','length','Line','Drag to draw a line. Hold Shift to snap.'],
+    ['ellipse','count','Ellipse','Drag across the bounds of the ellipse.'],
+    ['strike','text','Strikeout','Drag a box around the words.'],
+    ['underline','text','Underline','Drag a box around the words.'],
     ['shape', 'shape', 'Rectangle', 'Drag to draw a rectangle.'],
     ['highlight', 'highlight', 'Highlight', 'Drag over what should stand out.'],
     ['pen', 'pen', 'Pen', 'Draw freely.'],
@@ -244,7 +248,7 @@ function side(): string {
     const info = TOOLS.measure.find(([t]) => t === tool);
     const options = SCALES.map(([name], i) => `<option value="${i}" ${!custom && i === scale ? 'selected' : ''}>${esc(name)}</option>`).join('');
     return `${title}<div class="big medium" id="value">${esc(last?.text ?? '0')}</div><p class="say">${info ? info[3] : 'Pick what to measure below.'}</p>
-      <label>Drawing scale<select id="scale">${options}${custom ? '<option value="custom" selected>Set from a known length</option>' : ''}</select></label>
+      <label>Drawing scale<select id="scale">${options}${custom ? `<option value="custom" selected>Calibrated · 1:${custom.ratio.toFixed(2)}</option>` : ''}</select></label>
       ${button('calibrate','length','Set scale from two points')}
       <p>Scale applies to this page only.</p>${saveButtons()}`;
   }
@@ -261,7 +265,7 @@ function side(): string {
 
 const versionForm = () => linked ? '<button data-do="local-version">Save version of file on disk</button>' : `<form data-form="version" data-rel="${esc(file().rel)}">${field('note', 'What changed?', '', 'placeholder="E.g. Moved the panel"')}<button class="main">Save version</button></form>`;
 
-const threads = () => doc!.comments.filter((c) => !c.replyTo);
+const threads = () => doc!.comments.filter((c) => !c.replyTo && c.subject!=='Scout measurement label');
 const resolved = (id: string) =>
   doc!.comments.some((c) => c.replyTo === id && c.state === 'Completed') || marks.some((m) => m.replyTo === id && m.state);
 
@@ -589,7 +593,10 @@ function listen() {
     const placed = mark;
     mark = null;
     if (placed.tool === 'count') placed.text = String(marks.filter((m) => m.tool === 'count').length + 1);
-    if (placed.tool === 'stamp') placed.text = 'REVIEWED';
+    if(placed.tool==='stamp'){
+      ask('<h2>Stamp</h2>'+field('label','Stamp text','REVIEWED','required maxlength="48"')+actions('Place stamp'),data=>add({...placed,text:String(data.get('label'))}))
+      return
+    }
     if (placed.text) return add(placed);
     writeText(placed.tool === 'note' ? 'Note' : 'Text', '', (text) => add({ ...placed, text }));
   };
@@ -610,7 +617,7 @@ function listen() {
     }
     if (!mark) return;
     [mark.x2, mark.y2] = point(event);
-    if (event.shiftKey && (mark.tool === 'length' || mark.tool === 'arrow')) {
+    if (event.shiftKey && (mark.tool === 'length' || mark.tool === 'arrow' || mark.tool==='line')) {
       if (Math.abs(mark.x2 - mark.x) > Math.abs(mark.y2 - mark.y)) mark.y2 = mark.y;
       else mark.x2 = mark.x;
     }
@@ -774,15 +781,13 @@ export async function save(copy: boolean): Promise<boolean> {
   const { project, file: info, password } = doc;
   const [keepMode, keepPage] = [mode, plan ? 0 : page];
   if (copy) {
-    marks = [];
-    plan = null;
-    merged = [];
+    // Exporting a copy keeps the working annotations available until explicitly discarded.
     draw();
     if(!linked) void refresh(project);
     return true;
   }
-  const scales=new Map(calibrated)
-  close();if(!plan)scales.forEach((s,i)=>calibrated.set(i,s));custom=calibrated.get(keepPage)??null
+  const scales=plan?new Map<number,Scale>():new Map(calibrated)
+  close();scales.forEach((s,i)=>calibrated.set(i,s));custom=calibrated.get(keepPage)??null
   mode = keepMode;
   page = keepPage;
   const ticket = ++turn;
@@ -833,5 +838,6 @@ export function key(event: KeyboardEvent) {
   else if (event.key === 'PageDown' && doc && page < doc.pages.length - 1) turnPage(1);
   else if (event.key === 'PageUp' && doc && page > 0) turnPage(-1);
 }
+
 
 

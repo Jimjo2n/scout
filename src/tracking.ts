@@ -1,8 +1,8 @@
 export type Stamp = { modified: number; size: number };
 export type Version = { copy: string; at: number; note: string; stamp: Stamp };
 export type Item = {
-  id?:string;
-  revit?:{model:string,sheet:string};
+  id?: string;
+  revit?: { model: string; sheet: string };
   path: string;
   root: string;
   last: Stamp;
@@ -10,8 +10,15 @@ export type Item = {
   versions: Version[];
   issue?: string;
 };
-export type Group = { id?:string;notes?:string;name: string; paths: string[] };
-export type Project = { notes?:string;name: string; roots: string[]; sets: Group[]; files: Item[]; hidden?: boolean };
+export type Group = { id?: string; notes?: string; name: string; paths: string[] };
+export type Project = {
+  notes?: string;
+  name: string;
+  roots: string[];
+  sets: Group[];
+  files: Item[];
+  hidden?: boolean;
+};
 export type Report = { files: { path: string; stamp: Stamp | null; missing: boolean }[]; partial: boolean };
 export const nameOf = (path: string) => path.split(/[\\/]/).filter(Boolean).at(-1) || path;
 export const changed = (f: Item) => f.last.modified !== f.reviewed.modified || f.last.size !== f.reviewed.size;
@@ -32,4 +39,3 @@ export function applyReport(files: Item[], report?: Report) {
     } else f.issue = !report ? 'Offline' : row?.missing ? 'Missing' : 'Unavailable';
   }
 }
-

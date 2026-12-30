@@ -44,6 +44,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             commands::pick_folder,
+            text_menu,
             commands::pick_pdf,
             commands::save_pdf,
             coordinator::revit_models,
@@ -68,6 +69,29 @@ fn open_window(app: &tauri::App) -> tauri::Result<()> {
             "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port={port}"
         ));
     }
-    window.build().map(|_| ())
+    let window = window.build()?;
+    #[cfg(windows)]
+    window.with_webview(|view| {
+        use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings3;
+        use windows_core::Interface;
+        // Tauri dispatches this closure on the WebView's UI thread.
+        unsafe {
+            if let Ok(settings) = view.controller().CoreWebView2().and_then(|web| web.Settings()) {
+                let _ = settings.SetAreDefaultContextMenusEnabled(false);
+                if let Ok(keys) = settings.cast::<ICoreWebView2Settings3>() {
+                    let _ = keys.SetAreBrowserAcceleratorKeysEnabled(false);
+                }
+            }
+        }
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+fn text_menu(window: tauri::WebviewWindow) -> Result<(), String> {
+    let menu = tauri::menu::MenuBuilder::new(&window)
+        .undo().redo().separator().cut().copy().paste().separator().select_all()
+        .build().map_err(store::text)?;
+    window.popup_menu(&menu).map_err(store::text)
 }
 

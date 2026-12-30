@@ -2876,7 +2876,9 @@ dependencies = [
  "tempfile",
  "ureq",
  "walkdir",
+ "webview2-com",
  "whoami",
+ "windows-core",
  "windows-sys 0.59.0",
  "zip",
 ]

@@ -71,6 +71,15 @@ const click = (key) =>
     .click();
 try {
   await step('home', () => page.waitForSelector('[data-act="project:0"]'));
+  await page.click('h1', { button: 'right' });
+  assert(
+    await page
+      .locator('h1')
+      .evaluate((el) => !el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))),
+  );
+  await page.click('[data-act="project:0"]', { button: 'right' });
+  await page.waitForSelector('[data-act="project-notes"]');
+  await click('close');
   await step('set', async () => {
     await click('project:0');
     await click('newSet');
@@ -100,45 +109,47 @@ try {
     await page.waitForSelector('#comparison canvas');
   });
   for (const r of roots) assert.deepEqual(readdirSync(r), ['Plan.pdf']);
-  await step('notes',async()=>{
-    await click('close')
-    await click('options')
-    await click('set-notes')
-    await page.fill('textarea','# Field review\n- [ ] Check @')
-    await page.click('#mentions button:nth-child(2)')
-    await page.click('#sheetnotes input')
-    await page.click('#done')
-    await click('options')
-    await click('set-notes')
-    assert(await page.isChecked('#sheetnotes input'))
-    await page.click('#sheetnotes button')
-  })
-  await step('calibration',async()=>{
-    await click('measure')
-    await page.waitForSelector('#sheet canvas')
-    await page.waitForTimeout(600)
-    const box=await page.locator('#sheet').boundingBox()
-    const x=box.x+box.width*.2,y=box.y+box.height*.4
-    await page.mouse.click(x,y)
-    await page.mouse.click(x+120,y)
-    await page.fill('input[name=length]','4.5')
-    await page.click('#dialog button[type=submit]')
-    await page.mouse.move(x,y+40)
-    await page.mouse.down()
-    await page.mouse.move(x+120,y+40,{steps:10})
-    await page.mouse.up()
-    assert.match(await page.innerText('#value'),/4[.,]5/)
-  })
-  await step('markup',async()=>{
-    await page.click('[data-do="mode:markup"]')
-    await page.click('[data-do="tool:note"]')
-    await page.locator('#sheet').click()
-    await page.fill('#dialog textarea','Review this detail')
-    await page.click('#dialog button[type=submit]')
-    await page.click('[data-do="save-pdf"]')
-    await page.waitForSelector('text=Saved in the same PDF.')
-    await page.waitForSelector('.comment:has-text("Review this detail")')
-  })
+  await step('notes', async () => {
+    await click('close');
+    await click('options');
+    await click('set-notes');
+    await page.fill('textarea', '# Field review\n- [ ] Check @');
+    await page.click('#mentions button:nth-child(2)');
+    await page.click('#sheetnotes input');
+    await page.click('#done');
+    await click('options');
+    await click('set-notes');
+    assert(await page.isChecked('#sheetnotes input'));
+    await page.click('#sheetnotes button');
+  });
+  await step('calibration', async () => {
+    await click('measure');
+    await page.waitForSelector('#sheet canvas');
+    await page.waitForTimeout(600);
+    const box = await page.locator('#sheet').boundingBox();
+    const x = box.x + box.width * 0.2,
+      y = box.y + box.height * 0.4;
+    await page.mouse.click(x, y);
+    await page.mouse.click(x + 120, y);
+    await page.fill('input[name=length]', '4.5');
+    await page.click('#dialog button[type=submit]');
+    await page.mouse.move(x, y + 40);
+    await page.mouse.down();
+    await page.mouse.move(x + 120, y + 40, { steps: 10 });
+    await page.mouse.up();
+    assert.match(await page.innerText('#value'), /4[.,]5/);
+  });
+  await step('markup', async () => {
+    await page.click('[data-do="mode:markup"]');
+    await page.click('[data-do="tool:note"]');
+    await page.locator('#sheet').click();
+    await page.fill('#dialog textarea', 'Review this detail');
+    await page.click('#dialog button[type=submit]');
+    await page.click('[data-do="save-pdf"]');
+    await page.waitForSelector('text=Saved in the same PDF.');
+    await page.waitForSelector('.comment:has-text("Review this detail")');
+    assert.equal(await page.locator('.comment:has-text("4.50 m")').count(), 1);
+  });
   assert.deepEqual(problems, []);
 } catch (error) {
   await page.screenshot({ path: join(shots, 'error.png') }).catch(() => {});
@@ -148,4 +159,3 @@ try {
   app.kill();
 }
 process.exit();
-

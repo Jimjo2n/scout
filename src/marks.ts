@@ -3,7 +3,7 @@
 import type { PdfAnnotationObject } from '@embedpdf/models';
 
 export type Tool =
-  | 'symbol' | 'note' | 'text' | 'cloud' | 'arrow' | 'shape' | 'highlight' | 'pen' | 'stamp'
+  | 'line' | 'ellipse' | 'strike' | 'underline' | 'symbol' | 'note' | 'text' | 'cloud' | 'arrow' | 'shape' | 'highlight' | 'pen' | 'stamp'
   | 'length' | 'area' | 'count' | 'reply';
 
 export interface Mark {
@@ -103,6 +103,13 @@ export function toAnnotations(m: Mark, author: string): PdfAnnotationObject[] {
         return [{ ...written(m.text, { x: m.x, y: m.y }, RED, { subject: 'Text' }), id: m.id }];
       case 'stamp':
         return [{ ...written(m.text, { x: m.x, y: m.y }, BLUE, { subject: 'Stamp', backgroundColor: '#FFFFFF', strokeColor: BLUE, strokeWidth: 2 * m.size }), id: m.id }];
+      case 'line':
+        return [line(RED,NONE,NONE,{contents:m.text,subject:'Line'})];
+      case 'ellipse':
+        return [{...base,...stroke,id:m.id,type:TYPE.circle,strokeColor:RED,contents:m.text,subject:'Ellipse',rect:rect(b)}];
+      case 'strike':
+      case 'underline':
+        return [{...base,id:m.id,type:m.tool==='strike'?12:10,rect:rect(b),segmentRects:[rect(b)],strokeColor:RED,contents:m.text,subject:m.tool==='strike'?'Strikeout':'Underline'}];
       case 'cloud':
       case 'shape': {
         const cloudy = m.tool === 'cloud';
@@ -132,12 +139,12 @@ export function toAnnotations(m: Mark, author: string): PdfAnnotationObject[] {
       case 'length':
         return [
           line(BLUE, BUTT, BUTT, { contents: m.text, subject: 'Length' }),
-          written(m.text, valueAt(m), BLUE, { backgroundColor: '#FFFFFF', subject: 'Length' }),
+          written(m.text, valueAt(m), BLUE, { backgroundColor: '#FFFFFF', subject: 'Scout measurement label' }),
         ];
       case 'area':
         return [
           { ...base, ...stroke, id: m.id, type: TYPE.square, rect: rect(b), strokeColor: BLUE, color: BLUE, opacity: 0.22, contents: m.text, subject: 'Area' },
-          written(m.text, valueAt(m), BLUE, { backgroundColor: '#FFFFFF', subject: 'Area' }),
+          written(m.text, valueAt(m), BLUE, { backgroundColor: '#FFFFFF', subject: 'Scout measurement label' }),
         ];
       case 'count': {
         const r = 8 * m.size;
@@ -181,6 +188,13 @@ export function toSvg(m: Mark): string {
       return written(m.text || 'Text', { x: m.x, y: m.y }, RED, '');
     case 'stamp':
       return written(m.text, { x: m.x, y: m.y }, BLUE, '#fff', `stroke="${BLUE}" stroke-width="${2 * m.size}"`);
+    case 'line':
+      return `<path d="M${m.x} ${m.y}L${m.x2} ${m.y2}" ${red}/>`;
+    case 'ellipse':
+      return `<ellipse cx="${b.x+b.width/2}" cy="${b.y+b.height/2}" rx="${b.width/2}" ry="${b.height/2}" ${red}/>`;
+    case 'strike':
+    case 'underline':
+      return `<path d="M${b.x} ${b.y+b.height*(m.tool==='strike'?.5:1)}h${b.width}" ${red}/>`;
     case 'cloud':
       return `<path d="${cloudPath(b, m.size)}" ${red}/>`;
     case 'shape':
@@ -222,4 +236,5 @@ export function measure(m: Mark, scale: Scale): string {
   const inches = Math.round(length * 12);
   return `${Math.floor(inches / 12)}'-${inches % 12}"`;
 }
+
 
