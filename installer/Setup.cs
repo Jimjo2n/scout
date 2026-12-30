@@ -127,17 +127,37 @@ class Setup : Window {
         }catch(Exception ex){notice.Text="Installation stopped. "+ex.Message;}
         finally{working=false;body.IsEnabled=true;}
     }
+    static void ReplaceInstalledFile(string source,string target,string backup){
+        var attributes=File.GetAttributes(target);
+        if((attributes & FileAttributes.ReparsePoint)!=0)
+            throw new IOException("Cannot update a redirected file: "+target);
+        bool readOnly=(attributes & FileAttributes.ReadOnly)!=0;
+        if(readOnly) File.SetAttributes(target,attributes & ~FileAttributes.ReadOnly);
+        try{File.Replace(source,target,backup);}
+        catch{
+            if(readOnly && File.Exists(target)) File.SetAttributes(target,attributes);
+            throw;
+        }
+    }
     static void Install(bool desktop,string[] years){
         var undo=new Stack<Action>();
         var cleanup=new List<string>();
+        var backups=new List<string>();
+        string destination=Home;
         Action<string,string> put=(id,dst)=>{
+            destination=dst;
             Directory.CreateDirectory(Path.GetDirectoryName(dst));
             string stage=dst+"."+Guid.NewGuid().ToString("N")+".tmp",backup=stage+".bak";
             cleanup.Add(stage);
             using(var output=File.Create(stage))using(var input=Resource(id))input.CopyTo(output);
             if(File.Exists(dst)){
-                File.Replace(stage,dst,backup);
-                undo.Push(()=>File.Replace(backup,dst,null));cleanup.Add(backup);
+                var previous=File.GetAttributes(dst);
+                ReplaceInstalledFile(stage,dst,backup);
+                undo.Push(()=>{
+                    ReplaceInstalledFile(backup,dst,null);
+                    File.SetAttributes(dst,previous);
+                });
+                backups.Add(backup);
             }else{File.Move(stage,dst);undo.Push(()=>File.Delete(dst));}
         };
         try{
@@ -152,14 +172,21 @@ class Setup : Window {
             if(desktop){
                 dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
                 string programs=Environment.GetFolderPath(Environment.SpecialFolder.Programs);
-                dynamic link=shell.CreateShortcut(Path.Combine(programs,"Scout.lnk"));
+                destination=Path.Combine(programs,"Scout.lnk");
+                dynamic link=shell.CreateShortcut(destination);
                 link.TargetPath=AppPath;link.WorkingDirectory=Home;link.IconLocation=AppPath+",0";link.Save();
             }
-        }catch{
-            while(undo.Count>0)undo.Pop()();
-            throw;
+            cleanup.AddRange(backups);
+        }catch(Exception error){
+            var failures=new List<string>();
+            while(undo.Count>0){
+                try{undo.Pop()();}catch(Exception ex){failures.Add(ex.Message);}
+            }
+            throw new IOException(destination+" — "+error.Message+
+                (failures.Count==0?"":" Could not restore: "+string.Join("; ",failures)),error);
+        }finally{
+            foreach(var path in cleanup)try{File.Delete(path);}catch(IOException){}catch(UnauthorizedAccessException){}
         }
-        foreach(var path in cleanup)try{File.Delete(path);}catch(IOException){}
     }
     [STAThread] static void Main(){
         string folder=Path.Combine(Path.GetTempPath(),"ScoutSetup-"+Guid.NewGuid().ToString("N"));
