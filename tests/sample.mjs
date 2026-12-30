@@ -1,4 +1,5 @@
 // Creates an invented shared folder to try Scout with: node tests/sample.mjs <folder>
+import { pathToFileURL } from 'node:url';
 import { mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
@@ -61,4 +62,4 @@ export function createSample(root) {
   }
 }
 
-if (process.argv[2]) createSample(process.argv[2]);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) createSample(process.argv[2]);
