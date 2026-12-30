@@ -43,7 +43,7 @@ const PAGES: Record<Tab, (v: ProjectView) => string> = {
   check(v) {
     const group = currentGroup(v);
     if (!group) {
-      return nothing('No sheets found', 'Sheets go in folders called PDF and DWG, with names like “E03 - Power plan”. Other files are in Gather.');
+      return nothing('No sheets found', 'Sheets appear here when the project has folders called PDF and DWG. Every file is in Gather.');
     }
     const selected = currentSheet(v);
     const picker = v.scan.groups.length > 1
@@ -57,7 +57,7 @@ const PAGES: Record<Tab, (v: ProjectView) => string> = {
         const line = s.warnings[0]?.text ?? (changed(v, s) ? 'Changed since you saved it' : file ? when(file.exported) : '');
         return `<button class="sheet ${kind}" style="--k:${Math.min(i, 24)}" data-do="sheet:${esc(s.code)}" data-code="${esc(s.code)}" aria-pressed="${s === selected}"><span class="paper" ${s.pdf ? `data-preview="${esc(s.pdf.rel)}"` : ''}><b>${esc(s.code)}</b></span><span class="name">${esc(s.name || 'Expected sheet')}</span><span class="date">${esc(line)}</span></button>`;
       })
-      .join('')}<i class="finder">${EYES}</i></div>`;
+      .join('')}${group.sheets.length ? `<i class="finder">${EYES}</i>` : ''}</div>${plainFiles(group.others)}`;
   },
 
   gather(v) {
@@ -134,6 +134,12 @@ export function fileLines(files: FileInfo[], news = new Set(view()?.changes.map(
   const lines = files.slice(0, LIMIT).map((f) => `<div class="line file" role="button" tabindex="0" data-do="choose:${esc(f.rel)}" aria-pressed="${state.chosen.has(f.rel)}"><span class="ext ${extension(f.name)}">${esc(extension(f.name).slice(0, 5))}</span><span><b>${esc(f.name)}</b><small>${when(f.modified)}, ${weight(f.size)}${f.cloudOnly ? ', only in the cloud' : ''}${news.has(f.rel) ? ', new since your last visit' : ''}</small></span><button class="plain" data-do="open:${esc(f.rel)}"><u>Open</u></button><button class="plain" data-do="reveal:${esc(f.rel)}"><u>Show in folder</u></button></div>`);
   return lines.join('') + (files.length > LIMIT ? `<p>Showing the newest ${LIMIT} of ${files.length}. Use the filter to find the rest.</p>` : '');
 }
+
+const plainFiles = (files: FileInfo[]) =>
+  [...files]
+    .sort((a, b) => b.modified - a.modified)
+    .map((f) => `<div class="line"><span class="ext ${extension(f.name)}">${extension(f.name)}</span><span><b>${esc(f.name)}</b><small>${when(f.modified)}, ${weight(f.size)}</small></span><span class="row">${extension(f.name) === 'PDF' ? `<button class="plain" data-do="view:${esc(f.rel)}"><u>View</u></button>` : ''}<button class="plain" data-do="open:${esc(f.rel)}"><u>Open</u></button></span></div>`)
+    .join('');
 
 const versionForm = (rel: string) => `<form data-form="version" data-rel="${esc(rel)}">${field('note', 'What changed?', '', 'placeholder="E.g. Moved the panel"')}<button class="main">Save version</button></form>`;
 

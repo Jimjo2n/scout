@@ -60,6 +60,8 @@ let picked = 0;
 let scale = 6;
 let custom: Scale | null = null;
 let problem = '';
+/** The file on screen, also when it could not be opened. */
+let asked = '';
 let busy = '';
 let compareWith: { name: string; at: number; id: string } | null = null;
 let result: Comparison | null = null;
@@ -82,6 +84,7 @@ export async function open(rel: string, wanted: Mode = 'view', from: DOMRect | n
   if (!found) return toast('The file is no longer in the folder.', true);
   close();
   state.screen = 'viewer';
+  asked = rel;
   mode = wanted;
   busy = found.cloudOnly ? 'Downloading from the cloud' : 'Opening';
   const ticket = ++turn;
@@ -154,8 +157,7 @@ const overlay = () => `<svg id="marks" viewBox="0 0 ${size().width} ${size().hei
 function stage(): string {
   if (busy) return `<div class="waiting"><i class="finder">${EYES}</i><p>${esc(busy)}</p></div>`;
   if (problem || !doc) {
-    const rel = doc?.file.rel;
-    return `<div class="nothing"><h2>Scout cannot show this PDF</h2><p>${esc(problem)}</p>${rel ? button(`open:${rel}`, 'open', 'Open in your PDF program', 'main') : ''}</div>`;
+    return `<div class="nothing"><h2>Scout cannot show this PDF</h2><p>${esc(problem)}</p>${button(`open:${asked}`, 'open', 'Open in your PDF program', 'main')}</div>`;
   }
   if (mode === 'pages') return pagesGrid();
   if (mode === 'compare') {

@@ -31,7 +31,6 @@ pub enum Kind {
     Missing,
     Behind,
     Misplaced,
-    Name,
     Repeated,
 }
 
@@ -62,6 +61,8 @@ pub struct Group {
     pub name: String,
     pub location: String,
     pub sheets: Vec<Sheet>,
+    /// PDF and DWG files whose name has no sheet code. They are shown as plain files.
+    pub others: Vec<FileInfo>,
     pub warnings: Vec<Warning>,
     pub expected: Vec<String>,
     pub model_changed: Option<i64>,
@@ -345,6 +346,7 @@ pub fn scan(base: &Path, expectations: &BTreeMap<String, Expectation>) -> Scan {
             name,
             location: if key == "." || parent(key) == "." { String::new() } else { parent(key).replace('/', " / ") },
             sheets: vec![],
+            others: vec![],
             warnings: vec![],
             expected: expectation.expected.clone(),
             model_changed: expectation.model_changed,
@@ -387,10 +389,7 @@ fn build_sheets(group: &mut Group, files: Vec<FileInfo>, both: bool) {
         }
         let (code, _) = split_code(stem(&file.name));
         if code.is_empty() {
-            group.warnings.push(warning(
-                Kind::Name,
-                format!("{} does not start with a sheet code, such as E03.", file.name),
-            ));
+            group.others.push(file);
             continue;
         }
         if ext == "pdf" { &mut pdfs } else { &mut dwgs }.entry(code).or_default().push(file);
@@ -480,6 +479,17 @@ mod tests {
 
     fn kinds(list: &[Warning]) -> Vec<Kind> {
         list.iter().map(|w| w.kind.clone()).collect()
+    }
+
+    #[test]
+    fn files_without_a_sheet_code_are_plain_files() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("PDF")).unwrap();
+        std::fs::write(dir.path().join("PDF/PROPOSAL_50%.pdf"), "x").unwrap();
+        let scan = scan(dir.path(), &BTreeMap::new());
+        assert!(scan.groups[0].warnings.is_empty() && scan.groups[0].sheets.is_empty());
+        assert_eq!(scan.groups[0].others[0].name, "PROPOSAL_50%.pdf");
+        assert_eq!(scan.files.len(), 1);
     }
 
     #[test]

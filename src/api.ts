@@ -11,7 +11,7 @@ export interface FileInfo {
   cloudOnly: boolean;
 }
 export interface Warning {
-  kind: 'missing' | 'behind' | 'misplaced' | 'name' | 'repeated';
+  kind: 'missing' | 'behind' | 'misplaced' | 'repeated';
   text: string;
 }
 export interface Sheet {
@@ -26,6 +26,7 @@ export interface Group {
   name: string;
   location: string;
   sheets: Sheet[];
+  others: FileInfo[];
   warnings: Warning[];
   expected: string[];
   modelChanged: number | null;

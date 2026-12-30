@@ -161,6 +161,7 @@ try {
   await step('outside', async () => {
     const outside = join(base, 'elsewhere', '205. LAKE HOUSE');
     mkdirSync(outside, { recursive: true });
+    writeFileSync(join(outside, 'PROPOSAL.pdf'), 'not a PDF');
     writeFileSync(join(outside, 'E01 - PLAN.pdf'), sheet({ code: 'E01', name: 'PLAN', date: new Date() }), 'latin1');
     await page.keyboard.press('Escape');
     await page.click('[data-do=add-project]');
@@ -171,6 +172,9 @@ try {
     await page.click('dialog .main');
     await page.click('.stack:has-text("LAKE HOUSE")');
     await page.waitForSelector('.sheet .paper img');
+    assert.equal(await page.locator('.notes').count(), 0);
+    await page.click('[data-do="view:PROPOSAL.pdf"]');
+    await page.waitForSelector('[data-do="open:PROPOSAL.pdf"]:has-text("Open in your PDF program")');
   });
   const projects = join(root, '_SCOUT', 'projects');
   assert(readdirSync(projects).some((p) => existsSync(join(projects, p, 'deliveries'))), 'the delivery was not shared');
