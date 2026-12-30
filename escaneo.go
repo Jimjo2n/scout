@@ -256,7 +256,7 @@ func escanear(base string, ajustes map[string]Ajuste) *Resultado {
 			if clave == "." {
 				n = filepath.Base(base)
 			}
-			c.Nombre = strings.TrimSpace(rePrefNu.ReplaceAllString(n, ""))
+			c.Nombre = ponerTildes.Replace(strings.TrimSpace(rePrefNu.ReplaceAllString(n, "")))
 		}
 		if clave != "." && path.Dir(clave) != "." {
 			c.Ubicacion = strings.ReplaceAll(path.Dir(clave), "/", " / ")
@@ -293,6 +293,20 @@ func escanear(base string, ajustes map[string]Ajuste) *Resultado {
 	sort.Slice(r.Archivos, func(i, j int) bool { return r.Archivos[i].Modificado.After(r.Archivos[j].Modificado) })
 	return r
 }
+
+// Las carpetas suelen escribirse sin tildes; en pantalla se muestran con ellas.
+var ponerTildes = func() *strings.Replacer {
+	var r []string
+	for _, p := range strings.Fields("ELÉCTRIC MECÁNIC HIDRÁULIC TELEMÁTIC ARQUITECTÓNIC COORDINACIÓN ILUMINACIÓN DETECCIÓN SUPRESIÓN CLIMATIZACIÓN PLOMERÍA") {
+		sin := strings.ToUpper(sinTildes(p))
+		ti := func(s string) string {
+			x := []rune(strings.ToLower(s))
+			return strings.ToUpper(string(x[:1])) + string(x[1:])
+		}
+		r = append(r, sin, p, ti(sin), ti(p), strings.ToLower(sin), strings.ToLower(p))
+	}
+	return strings.NewReplacer(r...)
+}()
 
 func dentroDeTipo(d string) bool {
 	for d != "." && d != "/" {

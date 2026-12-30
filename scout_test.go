@@ -108,7 +108,7 @@ func TestEscaneo(t *testing.T) {
 	poner(t, b, "01. INFO/acta.docx", nil, dia.Add(2*time.Hour))
 	clave := strings.TrimSuffix(e, "/")
 	r := escanear(b, map[string]Ajuste{clave: {Esperadas: []string{"E00", "E03"}}})
-	if len(r.Conjuntos) != 1 || r.Conjuntos[0].Nombre != "ELECTRICO" || r.UltimoArc != "01. INFO/acta.docx" {
+	if len(r.Conjuntos) != 1 || r.Conjuntos[0].Nombre != "ELÉCTRICO" || r.UltimoArc != "01. INFO/acta.docx" {
 		t.Fatalf("%+v", r)
 	}
 	c := r.Conjuntos[0]
