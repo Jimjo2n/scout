@@ -1,7 +1,8 @@
-// ---------- Cover: many sheets, the viewfinder finds the one that matters and becomes the S ----------
-SCENES.cover={dur:9,poster:5.3,f(t){
+// ---------- Cover: many sheets, the viewfinder finds the one that matters and the logo peeks out ----------
+SCENES.cover={dur:10.2,poster:6.9,f(T0){
+  const t=T0<5.9?T0:Math.max(5.9,T0-1.2); // the logo holds for 1.2 s
   const v=K(t,4.1,5)-K(t,6.5,7.5); // 0 table, 1 symbol
-  cam={a:mix(-.52,0,v),e:mix(.72,Math.PI/2,v),s:mix(1.06,.86,v),x:mix(1330,1560,v),y:mix(690,672,v)};
+  cam={a:mix(-.52,0,v),e:mix(.72,Math.PI/2,v),s:mix(1.06,.86,v),x:mix(1330,1556,v),y:mix(690,704,v)};
   backdrop(C.ca);title('Scout',C.ti,420);tagline('Find what is missing','before you deliver',C.ti);
   const cols=[-2,-1,0,1,2],rows=[-1,0,1,2],T=[0,0],pos=(c,f)=>[c*362,f*262];
   const rec=[[-1,1],[1,1],[1,-1],[0,0]],start=[0,1.05,2.05,3.05];
@@ -20,8 +21,16 @@ SCENES.cover={dur:9,poster:5.3,f(t){
   // viewfinder
   const pv=t<7.7?seq(t,[[0,pos(-1,1)],[.75,pos(-1,1)],[1.35,pos(1,1)],[1.75,pos(1,1)],[2.35,pos(1,-1)],[2.75,pos(1,-1)],[3.4,pos(0,0)]]):seq(t,[[7.7,pos(0,0)],[8.45,pos(-1,1)]]);
   const sal_=[[.75,1.35],[1.75,2.35],[2.75,3.4],[7.7,8.45]].reduce((s,[a,b])=>s+(t>a&&t<b?Math.sin(Math.PI*(t-a)/(b-a)):0),0);
-  const lg=K(t,4.2,5.05,bounce)-K(t,6.5,7.3);const V={x:pv[0],y:pv[1],z:56+sal_*70+v*20,w:mix(362,600,lg),h:mix(262,600,lg),e:mix(15,100,lg),t:9,c:C.oz};
-  l.forEach(slab);finder(V)}};
+  const V={x:pv[0],y:pv[1],z:56+sal_*70+v*20,w:362,h:262,e:15,t:9,c:C.oz};
+  l.forEach(slab);
+  // the framed sheet grows into the logo: square, sheet, then the eyes
+  const sq=K(t,4.75,5.2,bounce)-K(t,6.45,6.85),off=K(t,4.4,4.75)-K(t,6.75,7.15);
+  if(off<.98)finder({...V,w:V.w*(1+off*.12),h:V.h*(1+off*.12),e:15*(1-off)});
+  if(v>.97){const[cx,cy]=P(0,0),w=mix(300*cam.s,560,sq),h=mix(200*cam.s,560,sq),r=mix(0,105,clamp(sq));
+    g.save();g.beginPath();g.roundRect(cx-w/2,cy-h/2,w,h,r);g.fillStyle=C.oz;g.fill();g.clip();
+    const sh=K(t,5.0,5.35,easeOut)-K(t,6.3,6.6),up=K(t,5.3,5.65,bounce)-K(t,6.1,6.3,easeIn);
+const look=seq(T0,[[5.75,[4.4,-4]],[5.9,[-4.6,-3]],[6.5,[-4.6,-3]],[6.65,[4.4,-4]]]),lid=clamp(1-Math.abs(T0-6.2)/.1);
+    if(sq>.9){g.translate(cx-w/2,cy-h/2);g.scale(w/64,h/64);logo(g,{sheet:sh,up,look,lid})}g.restore()}}};
 
 // ---------- Check: PDF and DWG of every sheet, what fell behind and what is missing ----------
 SCENES.check={dur:10,poster:8.3,f(t){
@@ -65,7 +74,7 @@ SCENES.gather={dur:9.5,poster:7.4,f(t){
   const it=[{n:'pdf',o:[A[0]-105,A[1]],d:[S[0]-135,S[1]-120]},{n:'rvt',o:[A[0]+130,A[1]],d:[S[0]+130,S[1]-110]},{n:'dwg',o:[B[0]-105,B[1]],d:[S[0]-135,S[1]+90]},{n:'zip',o:[B[0]+125,B[1]],d:[S[0]+130,S[1]+90]}];
   const start=[.7,1.75,2.8,3.85],clears=K(t,8.7,9.3);
   shadows([{x:A[0],y:A[1],z:0,w:520,h:330,t:16},{x:B[0],y:B[1],z:0,w:520,h:330,t:16},{x:S[0],y:S[1],z:0,w:600,h:520,t:10}],sm);
-  folder(A[0],A[1],520,330,C.oz,'OneDrive');folder(B[0],B[1],520,330,C.oz,'ACC');
+  folder(A[0],A[1],520,330,C.oz,'Synced folder');folder(B[0],B[1],520,330,C.oz,'ACC');
   slab({x:S[0],y:S[1],z:0,w:600,h:520,t:10,c:C.pa,paint:(c,w,h)=>{c.strokeStyle=C.li;c.lineWidth=3;c.setLineDash([12,9]);it.forEach(q=>c.strokeRect(q.d[0]-S[0]+w/2-112,q.d[1]-S[1]+h/2-82,224,164));c.setLineDash([]);c.font='750 38px Archivo';c.fontStretch='semi-expanded';c.fillStyle=C.ti;c.fillText('Electrical set',28,h-24)}});
   const rises=K(t,5.75,6.25,bounce)*(1-clears),floors=2+rises;
   // thread between original and set
@@ -110,7 +119,7 @@ SCENES.compare={dur:10.5,poster:7.3,f(t){
     const dib=(dx,dy,p)=>{onTop({...o,x:dx,y:dy},p)};
     onTop(o,(c)=>{c.fillStyle=C.pa;c.fillRect(-4,-4,308,208);c.strokeStyle=C.ti;c.lineWidth=.8;c.strokeRect(-4,-4,308,208)});
     g.globalCompositeOperation='multiply';
-    dib(-r*46,r*20,plan({lin:C.co,ac:C.co,tab:0,extra:0,label:0,door:0}));dib(r*46,-r*20,plan({lin:C.oz,ac:C.oz,tab:1,extra:1,label:0}));g.restore();
+    dib(-r*46,r*20,plan({lin:C.co,ac:C.co,mono:1,tab:0,extra:0,label:0,door:0}));dib(r*46,-r*20,plan({lin:C.oz,ac:C.oz,mono:1,tab:1,extra:1,label:0}));g.restore();
     g.save();g.globalAlpha=clamp(en*1.6-.3);const a=(x,y)=>[x-150,y-100];
     const pv=t<8.4?seq(t,[[5.7,a(41,98.5)],[6.5,a(41,98.5)],[7,a(201,110.5)],[7.5,a(201,110.5)],[8,a(110,120)]]):a(110,120);const ab=K(t,5.6,5.95,bounce)*(1-K(t,8.45,8.6));
     if(ab>.02)finder({x:pv[0],y:pv[1],z:3*sep+2,w:seq(t,[[7.5,58],[8,40]])*ab,h:seq(t,[[7.5,42],[8,40]])*ab,e:4.2*ab,t:.1,c:C.ti});g.restore()}

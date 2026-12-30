@@ -49,9 +49,23 @@ function onTop(o,f){const E=axes(o),t=o.t??5,A=P(...point(o,E,-o.w/2,-o.h/2,t)),
 function prism(o,pts){const E=axes(o),t=o.t??5,b=pts.map(([a,c])=>P(...point(o,E,a,c,0))),u=pts.map(([a,c])=>P(...point(o,E,a,c,t)));
   const cl=o.c,l=[];for(let i=0;i<pts.length;i++){const j=(i+1)%pts.length,q=[b[j],b[i],u[i],u[j]];if(area(q)<0)continue;l.push([q,(b[i][1]+b[j][1])/2])}
   if(t*Math.cos(cam.e)>.5){l.sort((a,b)=>a[1]-b[1]).forEach(([q])=>poly(q,o.side??blend(cl,C.ti,.4),o.tr,o.gr??1.4))}poly(u,cl,o.tr,o.gr??1.4)}
-const finderPts=(w,h,e)=>{const x=-w/2,y=-h/2;return[[[x,y],[-x,y],[-x,y+e],[x+e,y+e],[x+e,y+h*7/12],[x,y+h*7/12]],[[-x-e,y+h*5/12],[-x,y+h*5/12],[-x,-y],[x,-y],[x,-y-e],[-x-e,-y-e]]]};
+// Four corner brackets
+const finderPts=(w,h,e)=>{const n=Math.max(e*1.6,Math.min(w,h)*.27);return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>{const p=[[0,0],[n,0],[n,e],[e,e],[e,n],[0,n]].map(([x,y])=>[a*(w/2-x),b*(h/2-y)]);return area(p)<0?p.reverse():p})};
 function finder(o){for(const p of finderPts(o.w,o.h,o.e??12))prism({t:8,...o},p)}
 
+// Logo: two eyes peeking over a sheet, on a 64-unit square.
+// up: eyes raised (0..1), sheet: sheet raised (0..1), look: pupil offset, lid: eyes shut (0..1)
+const LOGO={r:12,eyes:[24,44],y:28.8,eye:10,pupil:4.8,look:[4.4,-4],sheet:32,block:[36,48]};
+function logo(c,o={}){const{up=1,sheet:sh=1,look=LOGO.look,lid=0}=o,L=LOGO,y=mix(60,L.sheet,sh);
+  c.save();c.beginPath();c.roundRect(0,0,64,64,L.r);c.fillStyle=C.oz;c.fill();c.clip();
+  if(up>0)for(const x of L.eyes){c.save();c.translate(x,L.y+(1-up)*14);c.scale(1,Math.max(.04,1-lid));c.beginPath();c.arc(0,0,L.eye,0,TAU);c.fillStyle=C.pa;c.fill();c.beginPath();c.arc(look[0],look[1],L.pupil,0,TAU);c.fillStyle=C.ti;c.fill();c.restore()}
+  if(sh>0){c.save();c.beginPath();c.roundRect(4,4,56,56,8);c.clip();c.fillStyle=C.ca;c.fillRect(4,y,56,64);c.fillStyle=C.ti;c.fillRect(L.block[0],y+L.block[1]-L.sheet,64,64);c.restore()}
+  c.restore()}
+// Same drawing with a single ink and no paper, so that two of them can be multiplied
+function logoInk(c,ink){const L=LOGO;c.save();c.beginPath();c.roundRect(0,0,64,64,L.r);c.save();c.clip();c.fillStyle=ink;
+  c.beginPath();c.rect(0,0,64,L.sheet);for(const x of L.eyes){c.moveTo(x+L.eye,L.y);c.arc(x,L.y,L.eye,0,TAU)}c.save();c.clip('evenodd');c.fillRect(0,0,64,L.sheet);c.restore();
+  for(const x of L.eyes){c.beginPath();c.arc(x+L.look[0],L.y+L.look[1],L.pupil,0,TAU);c.fill()}c.fillRect(L.block[0],L.block[1],64,64);c.restore();
+  c.beginPath();c.roundRect(2,2,60,60,L.r-2);c.strokeStyle=ink;c.lineWidth=4;c.stroke();c.restore()}
 
 // Text
 function type(tam,peso=750,ancho='semi-expanded',esp=0){g.font=`${peso} ${tam}px Archivo`;g.fontStretch=ancho;g.letterSpacing=esp+'px';g.textBaseline='alphabetic';g.textAlign='left'}
@@ -64,13 +78,13 @@ function backdrop(c,grid,step=80){g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.
   for(let i=-30;i<=30;i++){let a=P(i*step,-2400),b=P(i*step,2400);g.moveTo(...a);g.lineTo(...b);a=P(-2400,i*step);b=P(2400,i*step);g.moveTo(...a);g.lineTo(...b)}g.stroke()}}
 
 // Sheet: fictional floor plan. kind changes what is drawn on it
-function plan(o={}){const{code='E03',kind='E03',lin=C.ti,ac=C.oz,pap=null,caj=C.ti,cajt=C.pa,door=0,tab=0,extra=1,walls=1,border=1,label=1}=o;
+function plan(o={}){const{code='E03',kind='E03',lin=C.ti,ac=C.oz,pap=null,caj=C.ti,cajt=C.pa,door=0,tab=0,extra=1,walls=1,border=1,label=1,mono=0}=o;
  return(c,w,h)=>{c.save();c.scale(w/300,h/200);if(pap){c.fillStyle=pap;c.fillRect(0,0,300,200)}
   const R=(x,y,a,b,f)=>{c.fillStyle=f;c.fillRect(x,y,a,b)},L=(p,s,gr,d)=>{c.beginPath();p.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.strokeStyle=s;c.lineWidth=gr;c.setLineDash(d||[]);c.lineCap='butt';c.lineJoin='miter';c.stroke();c.setLineDash([])},
    O=(x,y,r,s,gr,f)=>{c.beginPath();c.arc(x,y,r,0,TAU);if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=gr;c.stroke()}};
   if(border){c.strokeStyle=lin;c.lineWidth=1.4;c.strokeRect(8,8,284,184);
    L([[236,8],[236,192]],lin,1);for(let i=0;i<7;i++)L([[242,96+i*9],[242+[44,36,44,28,40,44,22][i],96+i*9]],lin,1.1)
-   c.save();c.translate(243,17);c.scale(1.9,1.9);c.fillStyle=ac;c.beginPath();for(const p of['M0 0H12V2H2V7H0Z','M10 5H12V12H0V10H10Z','M3 4H9V8H3Z'])c.fill(new Path2D(p));c.restore()}
+   c.save();c.translate(242,17);c.scale(.5,.5);mono?logoInk(c,ac):logo(c);c.restore()}
   if(kind==='E00'){R(20,22,204,112,ac);R(34,40,120,14,C.pa);R(34,62,84,14,C.pa);R(34,112,58,5,C.ca);for(let i=0;i<4;i++)L([[20,148+i*9],[20+[190,160,204,120][i],148+i*9]],lin,1.6)}
   else if(kind==='E01'){L([[40,26],[40,170]],lin,2.4);for(let i=0;i<6;i++){const y=40+i*22;L([[40,y],[96,y]],lin,1.6);R(62,y-5,12,10,pap||C.pa);c.strokeStyle=ac;c.lineWidth=1.8;c.strokeRect(62,y-5,12,10);O(100,y,4,ac,1.8)}
    for(let k=0;k<2;k++){const y=26+k*80;R(126,y,96,10,ac);for(let i=1;i<7;i++)L([[126,y+10+i*9],[222,y+10+i*9]],lin,.8);for(const x of[126,150,190,222])L([[x,y],[x,y+64]],lin,.8)}}
