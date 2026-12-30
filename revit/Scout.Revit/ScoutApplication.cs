@@ -19,7 +19,7 @@ public sealed class ScoutApplication : IExternalApplication
         var panel = app.CreateRibbonPanel("Scout","Coordination");
         panel.AddItem(new PushButtonData("ScoutLink", "Link to\nScout", typeof(LinkCommand).Assembly.Location,
             typeof(LinkCommand).FullName!) {ToolTip="Share the sheet index with Scout locally. Monitor saves and syncs during this session."});
-        panel.AddItem(new PushButtonData("ScoutUpdate","Update\\nSheet",typeof(UpdateSheet).Assembly.Location,typeof(UpdateSheet).FullName!)
+        panel.AddItem(new PushButtonData("ScoutUpdate","Update\nSheet",typeof(UpdateSheet).Assembly.Location,typeof(UpdateSheet).FullName!)
             {ToolTip="Preview PDF and DWG destinations for the active sheet before replacing any file."});
         app.ControlledApplication.DocumentSaved += Saved;
         app.ControlledApplication.DocumentSynchronizedWithCentral += Synced;

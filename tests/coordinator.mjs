@@ -109,6 +109,21 @@ try {
     await page.waitForSelector('#comparison canvas');
   });
   for (const r of roots) assert.deepEqual(readdirSync(r), ['Plan.pdf']);
+  await step('revit-link',async()=>{
+    const directory=join(data,'Coordinator','revit');
+    mkdirSync(directory,{recursive:true});
+    writeFileSync(join(directory,'test.json'),JSON.stringify({
+      id:'test',name:'Courtyard',kind:'Synced',at:Date.now()+1000,indexed:Date.now(),
+      sheets:[{id:'demo',number:'A01',name:'Plan'}]
+    }));
+    await click('close');
+    await click('file:0');
+    await click('revit');
+    await page.click('#sheets button');
+    await page.waitForSelector('#dialog p:has-text("Verify export")');
+    await click('unrevit');
+    await page.waitForSelector('#dialog [data-act="revit"]');
+  });
   await step('notes', async () => {
     await click('close');
     await click('options');
