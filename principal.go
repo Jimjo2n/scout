@@ -108,6 +108,7 @@ func main() {
 		return
 	}
 	limpiarAnteriores(exe)
+	go limpiarMinis()
 	s := nuevoServidor(exe)
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {

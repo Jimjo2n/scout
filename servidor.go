@@ -230,6 +230,28 @@ type resumen struct {
 	AlDia    int       `json:"alDia"`
 	Error    string    `json:"error"`
 	Revisado bool      `json:"revisado"`
+
+	PorRevisar int  `json:"porRevisar"`
+	Faltan     int  `json:"faltan"`
+	Sueltos    int  `json:"sueltos"`
+	ConLista   bool `json:"conLista"`
+}
+
+type reciente struct {
+	ID       string    `json:"id"`
+	Proyecto string    `json:"proyecto"`
+	Codigo   string    `json:"codigo"`
+	Nombre   string    `json:"nombre"`
+	Fecha    time.Time `json:"fecha"`
+}
+
+func ultimaExportacion(l *Lamina) (t time.Time) {
+	for _, a := range []*Archivo{l.PDF, l.DWG} {
+		if a != nil && a.Exportado.After(t) {
+			t = a.Exportado
+		}
+	}
+	return
 }
 
 func (s *servidor) rutas() http.Handler {
@@ -248,7 +270,7 @@ func (s *servidor) rutas() http.Handler {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 		strings.NewReplacer("{{NOMBRE}}", nombreApp, "{{LOGO}}", logoSVG).WriteString(w, string(paginaHTML))
 	})
 	m.HandleFunc("POST /mostrar", func(w http.ResponseWriter, r *http.Request) {
@@ -273,15 +295,33 @@ func (s *servidor) rutas() http.Handler {
 			w.Write(x.b)
 		})
 	}
+	m.Handle("GET /pdfjs/", http.FileServerFS(pdfjsFS))
 	api := func(p string, h http.HandlerFunc) { m.HandleFunc(p, s.proteger(h)) }
 
 	api("GET /api/estado", func(w http.ResponseWriter, r *http.Request) {
 		s.mu.Lock()
 		ps := []resumen{}
+		recientes := []reciente{}
 		for id, p := range s.proyectos {
 			x := resumen{Proyecto: p}
 			if q := s.resultados[id]; q != nil {
 				x.Ultima, x.Avisos, x.Laminas, x.AlDia, x.Error, x.Revisado = q.Ultima, q.Avisos, q.Laminas, q.AlDia, q.Error, true
+				for _, c := range q.Conjuntos {
+					x.Sueltos += len(c.Avisos)
+					x.ConLista = x.ConLista || len(c.Esperadas) > 0
+					for _, l := range c.Laminas {
+						if l.PDF == nil && l.DWG == nil {
+							x.Faltan++
+							continue
+						}
+						if len(l.Avisos) > 0 {
+							x.PorRevisar++
+						}
+						if p.Estado != "Archivado" {
+							recientes = append(recientes, reciente{id, p.Nombre, l.Codigo, l.Nombre, ultimaExportacion(l)})
+						}
+					}
+				}
 			}
 			ps = append(ps, x)
 		}
@@ -295,6 +335,8 @@ func (s *servidor) rutas() http.Handler {
 			return ps[i].Nombre < ps[j].Nombre
 		})
 		v["proyectos"] = ps
+		sort.Slice(recientes, func(i, j int) bool { return recientes[i].Fecha.After(recientes[j].Fecha) })
+		v["recientes"] = recientes[:min(2, len(recientes))]
 		if raiz != "" {
 			if st, err := os.Stat(raiz); err != nil || !st.IsDir() {
 				v["errorRaiz"] = "No se encuentra la carpeta compartida: " + raiz
@@ -436,6 +478,18 @@ func (s *servidor) rutas() http.Handler {
 			err = s.abrir(d.ID, d.Rel, d.Modo)
 		}
 		responder(w, map[string]bool{"ok": true}, err)
+	})
+	api("GET /api/mini", s.leerMini)
+	api("POST /api/mini", s.guardarMini)
+	api("GET /api/pdf", func(w http.ResponseWriter, r *http.Request) {
+		_, completa, err := s.pdfListado(r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		w.Header().Set("Content-Type", "application/pdf")
+		w.Header().Set("Cache-Control", "no-store")
+		http.ServeFile(w, r, completa)
 	})
 	api("GET /api/buscar", func(w http.ResponseWriter, r *http.Request) {
 		responder(w, s.buscar(r.URL.Query().Get("q")), nil)

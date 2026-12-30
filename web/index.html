@@ -8,162 +8,248 @@
 <style>
 /* MARCA: colores y tipografía se cambian solo aquí. */
 @font-face{font-family:Archivo;src:url(/fuente.ttf);font-weight:100 900;font-stretch:62% 125%}
-:root{--lado:#3A33C0;--fondo:#fff;--hoja:#fff;--tinta:#16143A;--suave:#55536f;--linea:#D9D8E6;--acento:#3A33C0;--sobre:#fff;
-  --marca:#FBE37B;--tmarca:#16143A;--mal:#CF3417;--malm:#A82508;--sel:#fff;--tsel:#16143A;--letra:Archivo,"Segoe UI",Arial,sans-serif}
-@media(prefers-color-scheme:dark){:root{--lado:#211E52;--fondo:#16143A;--hoja:#16143A;--tinta:#fff;--suave:#b9b7d6;--linea:#3D3A73;--acento:#B3AFFF;--sobre:#16143A;
-  --mal:#FF8A70;--sel:#16143A;--tsel:#fff}}
+:root{color-scheme:light;--ozalid:#3A33C0;--canario:#FBE37B;--tinta:#16143A;--papel:#fff;--linea:#D9D8E6;--mal:#CF3417;--malm:#A82508;--suave:#55536f;
+ --letra:Archivo,"Segoe UI",Arial,sans-serif;--ac:var(--ozalid)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{font:14px/1.45 var(--letra);color:var(--tinta);background:var(--fondo);display:grid;grid-template-columns:290px 1fr;overflow:hidden}
+body{font:15px/1.4 var(--letra);color:var(--tinta);background:var(--canario)}
 button,input,textarea,select{font:inherit;color:inherit}
-button{background:none;border:2px solid var(--acento);color:var(--acento);font-weight:600;padding:6px 14px;cursor:pointer}
-button:hover{background:color-mix(in srgb,var(--acento) 10%,transparent)}
+button{background:none;border:2px solid var(--ac);color:var(--ac);font-weight:650;padding:7px 15px;cursor:pointer}
 button:disabled{opacity:.45;cursor:default}
-button.p{background:var(--acento);color:var(--sobre)}
-button.p:hover{background:color-mix(in srgb,var(--acento) 85%,var(--tinta))}
-button.t{border:0;padding:0;text-align:left}
-button.t:hover{background:none;text-decoration:underline}
-button.d{font-weight:400;color:inherit;font-variant-numeric:tabular-nums;text-decoration:underline;text-decoration-color:var(--linea);text-underline-offset:3px}
-:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
-input,textarea,select{width:100%;background:var(--hoja);border:1px solid var(--suave);border-radius:0;padding:8px 10px}
-input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--acento)}
-aside{background:var(--lado);color:#fff;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-aside :focus-visible{outline-color:var(--marca)}
-aside .c{padding:22px 20px 14px;display:grid;gap:14px}
-aside h1{margin:0;line-height:0}aside h1 svg{height:36px;width:auto}
-aside input[type=search]{background:transparent;border-color:#ffffff99;color:#fff}
-aside input::placeholder{color:#ffffffcc}
-aside button{color:#fff;border:0;background:none}
-aside button:hover{background:#ffffff1f}
-aside button.t:hover{background:none}
-h2{font-size:28px;font-weight:750;font-stretch:115%;line-height:1.15;margin:0;text-wrap:balance}
-h3{font-size:18px;font-weight:700;margin:0}
-#lista{overflow:auto;flex:1}
-#lista button{display:block;width:100%;text-align:left;padding:12px 20px;font-weight:400}
-#lista button[aria-current=true]{background:var(--sel);color:var(--tsel)}
-#lista .s{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:2px}
-#lista .n{font-size:15px}
-#lista p,#lista .tit{padding:12px 20px 4px;margin:0;font-size:13px}
-.n{font-weight:650;overflow-wrap:anywhere}
-.al{color:var(--mal)}.g{color:var(--suave)}
-.pie{padding:12px 20px 16px;font-size:13px;display:grid;gap:6px;justify-items:start}
-.nueva{background:var(--marca);color:var(--tmarca);padding:10px 12px;justify-self:stretch}
-.nueva button{color:var(--tmarca);text-decoration:underline}
-main{overflow:auto;padding:26px 28px 60px;min-width:0}
-.fila{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.cab{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
-.meta{margin:6px 0 0}
-section{margin-top:26px}
-.bl{display:flex;gap:4px;flex-wrap:wrap}
-.bl i{display:block;width:34px;height:16px}
-.i{display:inline-block;width:13px;height:13px;flex:none;background:var(--acento)}
-.i.vieja{border:2px solid var(--mal);background:linear-gradient(to bottom right,transparent 50%,var(--mal) 50.5%)}
-.i.falta{border:2px solid var(--mal);background:none}
-.res{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:14px 0 6px}
-.av{border:2px solid var(--mal);padding:10px 14px;margin:12px 0}
-.av ul{margin:0;padding-left:18px}
-.tb{overflow-x:auto;margin:8px -28px 0}
+button.p{background:var(--ac);color:var(--papel)}
+button.t{border:0;padding:0;text-align:left;color:inherit;text-underline-offset:3px}
+button.t:hover{text-decoration:underline}
+button.d{font-weight:400;text-decoration:underline;text-decoration-color:#16143a55}
+:focus-visible{outline:3px solid var(--tinta);outline-offset:3px}
+.proy .mesa :focus-visible{outline-color:var(--canario)}
+input,textarea,select{width:100%;background:transparent;border:2px solid currentColor;border-radius:0;padding:8px 11px}
+input::placeholder{color:inherit;opacity:.85}
+input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--ozalid)}
+h1,h2{font-weight:750;font-stretch:112%;margin:0;letter-spacing:-.015em;text-wrap:balance}
+.fila{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.logo svg{display:block;height:36px;width:auto}
+.busca{position:relative;width:290px}
+.res{position:absolute;right:0;top:calc(100% + 6px);width:max(100%,420px);max-height:60vh;overflow:auto;background:var(--papel);color:var(--tinta);border:2px solid var(--tinta);z-index:8}
+.res button{display:block;width:100%;border:0;border-bottom:1px solid var(--linea);text-align:left;color:var(--tinta);font-weight:400;padding:10px 14px;overflow-wrap:anywhere}
+.res button:hover,.res button:focus-visible{background:var(--canario);outline:0}
+.res small{display:block;color:var(--suave)}.res button:hover small,.res button:focus-visible small{color:inherit}
+.res p{margin:0;padding:12px 14px}
+/* Inicio */
+.ini{min-height:100%;display:flex;flex-direction:column}
+.ini .top{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:26px 48px 0}
+.ini h1{font-size:clamp(34px,5.6vw,84px);line-height:1;padding:40px 48px 0;max-width:20ch}
+.ini .cu{flex:1;padding:44px 48px 48px}
+.pilas{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:44px 34px;align-items:end}
+.pila{display:block;border:0;padding:0;text-align:left;color:var(--tinta);font-weight:400;min-width:0}
+.pila svg{display:block;width:min(100%,290px);height:auto;overflow:visible}
+.pila .hoja{transition:transform .25s cubic-bezier(.2,.8,.3,1)}
+.pila:hover .hoja{transform:translate(calc(var(--n)*2px),calc(var(--n)*-3px))}
+.pila b{display:block;font-size:22px;line-height:1.12;font-weight:750;font-stretch:108%;margin-top:18px;overflow-wrap:anywhere}
+.pila .m{color:var(--malm);font-weight:650;display:block;margin-top:6px}
+.pila span{display:block}
+.bajo{background:var(--tinta);color:var(--papel);padding:18px 48px;display:flex;gap:16px 44px;flex-wrap:wrap;align-items:center;font-size:14px}
+.bajo b{font-size:17px}.bajo .cod{color:var(--canario);font-weight:700}
+.bajo .der{margin-left:auto;display:grid;gap:3px;justify-items:end;text-align:right}
+.bajo :focus-visible{outline-color:var(--canario)}
+.nueva{background:var(--canario);color:var(--tinta);padding:8px 12px}
+.nueva .t{text-decoration:underline}
+/* Proyecto */
+.proy{height:100%;display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,400px)}
+.mesa{--ac:var(--papel);background-color:var(--ozalid);background-image:linear-gradient(#ffffff17 1px,transparent 1px),linear-gradient(90deg,#ffffff17 1px,transparent 1px);background-size:40px 40px;color:var(--papel);overflow:auto;display:flex;flex-direction:column}
+.mesa .top{display:flex;align-items:center;gap:14px 28px;flex-wrap:wrap;padding:24px 40px 0}
+.mesa .busca{margin-left:auto}
+.mesa h1{font-size:clamp(30px,4.2vw,68px);line-height:1;padding:32px 40px 0;overflow-wrap:anywhere}
+.sub{color:var(--canario);font-size:20px;font-weight:550;margin:12px 0 0;padding:0 40px}
+.acc{padding:14px 40px 0;gap:8px 22px;font-size:14px}
+.conj{padding:20px 40px 0;gap:8px}
+.conj button{padding:5px 12px}.conj button[aria-pressed=true]{background:var(--papel);color:var(--ozalid)}
+.nota{margin:16px 40px 0;border:2px solid var(--canario);padding:10px 14px;color:var(--papel)}
+.nota ul{margin:0;padding-left:18px}
+.cont{flex:1;padding:44px 40px 40px}
+.lams{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:58px 46px;align-items:start}
+.lam{border:0;padding:0;text-align:left;color:var(--papel);font-weight:400;min-width:0;display:block}
+.lam:focus-visible{outline:0}.lam:focus-visible .h{outline:3px solid var(--canario);outline-offset:4px}
+.lam .h{position:relative;display:grid;place-items:center;aspect-ratio:17/12;background:var(--papel);box-shadow:7px 7px 0 var(--tinta);color:var(--ozalid);overflow:hidden}
+.lam .h img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--papel)}
+.lam .h .g{color:inherit;font-size:46px;font-weight:750;font-stretch:112%;line-height:1}
+.lam .c{position:absolute;right:0;bottom:0;background:var(--tinta);color:var(--papel);font-size:17px;font-weight:750;font-stretch:112%;padding:4px 11px}
+.lam.vieja .h::after{content:"";position:absolute;right:0;top:0;width:44px;height:44px;background:linear-gradient(to top right,var(--mal) 50%,var(--ozalid) 50.5%)}
+.lam.falta .h{background:none;box-shadow:none;border:3px dashed var(--canario);color:var(--canario)}
+.lam .n{display:block;margin-top:16px;font-size:16px;line-height:1.2;font-weight:650;font-stretch:80%;overflow-wrap:anywhere}
+.lam .f{display:block;font-size:14px;margin-top:2px}
+.lam.vieja .f,.lam.falta .f{color:var(--canario);font-weight:650}
+.lam[aria-pressed=true] .n{margin-top:30px}
+#visor{position:absolute;pointer-events:none;left:0;top:0;transition:transform .38s cubic-bezier(.3,.9,.3,1),width .38s,height .38s}
+#visor.ya{transition:none}
+#visor i{position:absolute;border:0 solid var(--papel)}
+#visor i:first-child{inset:0 0 42% 0;border-top-width:10px;border-left-width:10px;clip-path:polygon(0 0,100% 0,100% 10px,10px 10px,10px 100%,0 100%)}
+#visor i:last-child{inset:42% 0 0 0;border-bottom-width:10px;border-right-width:10px}
+.pieb{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:0 40px 24px;font-size:14px}
+.vista{display:flex;border:2px solid var(--papel)}.vista button{border:0;padding:7px 16px}
+.vista button[aria-pressed=true]{background:var(--papel);color:var(--ozalid)}
+.panel{background:var(--canario);overflow:auto;padding:32px 30px 26px;display:flex;flex-direction:column}
+.panel .q{font-weight:650;font-size:17px}
+.panel h2{font-size:clamp(54px,7.6vw,118px);font-size:min(var(--tc,118px),7.6vw);line-height:.95;margin-top:20px;letter-spacing:-.03em}
+.panel .n{font-size:21px;line-height:1.15;font-weight:650;font-stretch:84%;margin:16px 0 0;overflow-wrap:anywhere}
+.panel .dice{font-size:22px;line-height:1.2;font-weight:700;margin:28px 0 0}
+.panel .dice.m{color:var(--malm)}
+.panel .bot{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:28px}.panel .bot :nth-child(3){grid-column:1/-1}
+.panel .bot button{padding:12px 6px}
+.linea{margin-top:26px;font-size:14px}
+.linea .r{display:flex;justify-content:space-between;gap:10px}.linea .r :last-child{text-align:right}
+.linea .r b{font-size:15px}
+.linea .b{height:8px;margin:10px 0;background:var(--tinta);position:relative}
+.linea .b.m{background:var(--malm)}
+.linea .b::before,.linea .b::after{content:"";position:absolute;top:-6px;width:20px;height:20px;background:var(--ozalid)}
+.linea .b::before{left:0}.linea .b::after{right:0}.linea .b.m::before{background:var(--malm)}
+.sig{margin-top:auto;padding-top:24px}
+.sig button{width:100%;border:0;border-top:2px solid var(--tinta);color:var(--tinta);padding:14px 0 0;display:flex;justify-content:space-between;align-items:center;text-align:left;font-weight:400;gap:12px}
+.sig b{display:block;font-size:17px}.sig svg{flex:none;transition:transform .2s}.sig button:hover svg{transform:translateX(5px)}
+/* Lista y archivos */
+.tb{background:var(--papel);color:var(--tinta);overflow-x:auto;box-shadow:7px 7px 0 var(--tinta);--ac:var(--ozalid)}
 table{border-collapse:collapse;width:100%}
-th{font-weight:650;text-align:left}
-th,td{padding:11px 12px;border-bottom:1px solid var(--linea);vertical-align:top}
-th:first-child,td:first-child{padding-left:28px}th:last-child,td:last-child{padding-right:28px}
+th,td{padding:10px 14px;border-bottom:1px solid var(--linea);text-align:left;vertical-align:top}
+th{font-weight:650}tr.m{background:var(--canario)}
 td.f{white-space:nowrap;font-variant-numeric:tabular-nums}
-td.lam{font-weight:600;font-stretch:88%}
-tr.m{background:var(--marca);color:var(--tmarca)}
-tr.m .al{color:var(--malm)}tr.m .i{--mal:#A82508}tr.m .g{color:inherit}tr.m .d{text-decoration-color:#16143A66}
-.e{display:flex;gap:9px;align-items:flex-start;font-weight:650}.e .i{margin-top:3px}
-.tabs{display:flex;gap:22px;border-bottom:1px solid var(--linea);margin-top:20px}
-.tabs button{border:0;color:var(--tinta);font-weight:400;padding:8px 0;border-bottom:3px solid transparent}
-.tabs button[aria-selected=true]{border-color:var(--acento);font-weight:650}
-dialog{border:2px solid var(--tinta);background:var(--fondo);color:var(--tinta);width:min(640px,94vw);max-height:92vh;padding:24px}
-dialog h2{font-size:22px}
-dialog::backdrop{background:#16143a99}
-dialog label{display:grid;gap:4px;font-weight:600;font-size:13px}
+.tb .n{font-weight:650}.tb .al{color:var(--malm);font-weight:650}.tb .g{color:var(--suave)}.tb tr.m .g{color:inherit}
+.tb :focus-visible{outline-color:var(--ozalid)!important}
+/* Ventanas */
+dialog{border:3px solid var(--tinta);background:var(--papel);color:var(--tinta);width:min(660px,94vw);max-height:92vh;padding:26px;box-shadow:10px 10px 0 var(--canario)}
+dialog h2{font-size:26px}
+dialog::backdrop{background:#16143acc}
+dialog input,dialog textarea,dialog select{border-width:1px;border-color:var(--suave)}
+dialog label{display:grid;gap:4px;font-weight:650;font-size:14px}
 dialog label *{font-weight:400}dialog label .n{font-weight:650}
 .form{display:grid;gap:14px;margin:16px 0}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .nav{border:1px solid var(--suave);height:300px;overflow:auto}
 .nav button{display:block;width:100%;border:0;text-align:left;border-bottom:1px solid var(--linea);color:var(--tinta);font-weight:400}
+.nav button:hover,.nav label:hover{background:var(--canario)}
 .nav label{display:flex;gap:10px;padding:9px 12px;border-bottom:1px solid var(--linea);align-items:center;cursor:pointer}
+.al{color:var(--malm)}.g{color:var(--suave)}.cont p.g{color:var(--papel)}.ok{color:var(--ozalid)}
 .fin{display:flex;justify-content:flex-end;gap:10px}
-#aviso{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--tinta);color:var(--fondo);padding:10px 16px;max-width:min(560px,90vw);z-index:9}
+#aviso{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--tinta);color:var(--papel);border:2px solid var(--canario);padding:11px 18px;max-width:min(560px,90vw);z-index:9}
 #aviso:empty{display:none}
-.vacio{padding:30px 0;max-width:560px}.vacio p{font-size:16px}
-@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:42vh 1fr}.dos{grid-template-columns:1fr}}
+@media(max-width:900px){.proy{height:auto;grid-template-columns:1fr}.panel h2{font-size:64px}.dos{grid-template-columns:1fr}.ini .top,.ini .cu,.bajo{padding-left:22px;padding-right:22px}.ini h1{padding-left:22px;padding-right:22px}.res{left:0;right:auto;width:min(420px,88vw)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<aside>
-  <div class="c"><h1>{{LOGO}}</h1>
-  <input id="q" type="search" placeholder="Buscar proyecto o lámina" aria-label="Buscar proyecto o lámina">
-  </div>
-  <nav id="lista" aria-label="Proyectos"></nav>
-  <div class="pie" id="pie"></div>
-</aside>
-<main id="main"></main>
+<div id="app" style="height:100%"></div>
 <dialog id="d"></dialog>
 <div id="aviso" role="status"></div>
+<template id="logo">{{LOGO}}</template>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
-let E=null,id=null,D=null,tab="laminas",filtro="";
+let E=null,id=null,D=null,vista="mesa",filtro="",conj=null,sel=null,arch=false,limite=300;
 // h crea elementos con texto plano: los nombres de archivo nunca se leen como HTML.
 function h(t,a,...k){const e=document.createElement(t);for(const[n,v]of Object.entries(a||{})){if(v==null||v===false)continue;if(n.startsWith("on"))e.addEventListener(n.slice(2),v);else if(n==="value")e.value=v;else e.setAttribute(n,v===true?"":v)}for(const x of k.flat(9))if(x!=null&&x!==false)e.append(x);return e}
+function sv(t,a,...k){const e=document.createElementNS("http://www.w3.org/2000/svg",t);for(const n in a)e.setAttribute(n,a[n]);e.append(...k);return e}
 let tAviso;function decir(t){$("#aviso").textContent=t;clearTimeout(tAviso);tAviso=setTimeout(()=>$("#aviso").textContent="",6000)}
-async function api(r,b){let x;try{x=await fetch("/api/"+r,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{})}catch{throw Error("El programa se cerró. Ciérralo y ábrelo de nuevo desde su acceso directo.")}
+async function api(r,b){let x;try{x=await fetch("/api/"+r,b?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}:{})}catch{throw Error("El programa se cerró. Cierra esta ventana y ábrelo de nuevo desde su acceso directo.")}
  let j=null;try{j=await x.json()}catch{}if(!x.ok)throw Error(j&&j.error||"No se pudo completar.");return j}
 const haz=f=>async(...a)=>{try{await f(...a)}catch(e){decir(e.message)}};
 const vacia=d=>!d||d.startsWith("0001");
-function fecha(d){if(vacia(d))return"Sin fecha";const x=new Date(d),o={day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false};if(x.getFullYear()!==new Date().getFullYear())o.year="numeric";return x.toLocaleString("es-CR",o)}
-function hace(d){if(vacia(d))return"";const s=(Date.now()-new Date(d))/1e3;if(s<90)return"ahora";if(s<5400)return`hace ${Math.round(s/60)} min`;if(s<129600)return`hace ${Math.round(s/3600)} h`;return`hace ${Math.round(s/86400)} días`}
+function fecha(d){if(vacia(d))return"Sin fecha";const x=new Date(d),hoy=new Date(),ay=new Date();ay.setDate(ay.getDate()-1);const hr=x.toLocaleTimeString("es-CR",{hour:"2-digit",minute:"2-digit",hour12:false});
+ if(x.toDateString()===hoy.toDateString())return"Hoy, "+hr;if(x.toDateString()===ay.toDateString())return"Ayer, "+hr;
+ const o={day:"numeric",month:"short"};if(x.getFullYear()!==hoy.getFullYear())o.year="numeric";return x.toLocaleDateString("es-CR",o).replaceAll(" de "," ").replace(".","")+", "+hr}
+function hace(d){if(vacia(d))return"";const s=(Date.now()-new Date(d))/1e3;if(s<90)return"hace un momento";if(s<5400)return`hace ${Math.round(s/60)} minutos`;if(s<129600)return`hace ${Math.round(s/3600)} horas`;return`hace ${Math.round(s/86400)} días`}
 const tam=n=>n>1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
 const pl=(n,a,b)=>n+" "+(n===1?a:b);
-const abrir=(rel,modo)=>haz(async()=>{await api("abrir",{ID:id,Rel:rel,Modo:modo||"archivo"})});
+const frase=l=>l.length<2?l.join(""):l.slice(0,-1).join(", ")+" y "+l.at(-1);
+const abrirDe=(i,rel,modo)=>haz(async()=>{await api("abrir",{ID:i,Rel:rel,Modo:modo||"archivo"})}),abrir=(rel,modo)=>abrirDe(id,rel,modo);
+const estado=l=>!l.pdf&&!l.dwg?"falta":l.avisos.length?"vieja":"aldia";
+const ult=l=>[l.pdf,l.dwg].filter(Boolean).map(a=>a.exportado).sort((a,b)=>new Date(b)-new Date(a))[0];
 
 async function cargar(){E=await api("estado");if(id&&!E.proyectos.some(p=>p.id===id))id=null;
- if(!id&&E.raiz){const p=E.proyectos.find(p=>p.estado!=="Archivado");if(p)id=p.id}
- if(id)D=await api("proyecto?id="+id);else D=null;pintar()}
-function pintar(){lista();pie();principal()}
-let arch=false;
-function pie(){const p=$("#pie");p.replaceChildren();if(E.raiz)p.append(h("button",{class:"t",onclick:agregar},"Agregar proyecto…"),h("label",{class:"fila",style:"gap:6px;cursor:pointer"},h("input",{type:"checkbox",checked:arch,onchange:e=>{arch=e.target.checked;lista()}}),"Ver archivados"));
- if(E.nueva)p.append(h("div",{class:"nueva"},"Versión "+E.nueva+" lista. ",h("button",{class:"t",onclick:haz(async()=>{await api("reiniciar",{});window.close();decir("Se está abriendo la versión nueva. Puedes cerrar esta ventana.")})},"Reiniciar ahora")));
- p.append(h("div",{},"Versión "+E.version+(E.version==="0.0.0"?" (copia de prueba)":E.errorActualizacion?". No se pudo buscar actualizaciones.":"")));
- if(E.raiz)p.append(h("div",{},h("button",{class:"t",onclick:elegirRaiz},"Cambiar carpeta compartida")))}
-async function lista(){const l=$("#lista"),q=filtro.trim().toLowerCase();
- const ps=E.proyectos.filter(p=>(arch||p.estado!=="Archivado")&&(!q||[p.numero,p.nombre,p.cliente,p.responsable].join(" ").toLowerCase().includes(q)));
- const n=ps.map(p=>h("button",{"aria-current":String(p.id===id),onclick:haz(async()=>{id=p.id;tab="laminas";await cargar();$("#main").scrollTop=0})},
-  h("div",{class:"n"},(p.numero?p.numero+". ":"")+p.nombre),
-  h("div",{class:"s"},h("span",{},!p.revisado?"Leyendo…":p.error?"Carpeta no encontrada":hace(p.ultima)),p.revisado&&!p.error&&p.laminas?h("span",{title:"Láminas al día"},p.alDia+" de "+p.laminas):null)));
- if(q.length>1){const r=await api("buscar?q="+encodeURIComponent(q)).catch(()=>[]);if(filtro.trim().toLowerCase()!==q)return;
-  if(r.length)n.push(h("div",{class:"tit"},"Archivos"));
-  for(const x of r.slice(0,60))n.push(h("button",{onclick:haz(async()=>{await api("abrir",{ID:x.id,Rel:x.archivo.rel,Modo:"archivo"})})},h("div",{style:"overflow-wrap:anywhere"},x.archivo.nombre),h("div",{class:"s"},x.proyecto,h("span",{},fecha(x.archivo.exportado)))))}
- if(!n.length&&E.raiz)n.push(h("p",{},q?"No hay resultados.":"Todavía no hay proyectos."));
- l.replaceChildren(...n)}
-function principal(){const m=$("#main"),y=m.scrollTop;
- if(!E.raiz||E.errorRaiz)return m.replaceChildren(h("div",{class:"vacio"},h("h2",{},E.errorRaiz?"No se encuentra la carpeta compartida":"Elige la carpeta compartida"),h("p",{},E.errorRaiz||"Es la carpeta de OneDrive donde el equipo guarda los proyectos. Solo se elige una vez en cada computadora."),h("button",{class:"p",onclick:elegirRaiz},"Elegir carpeta")));
- if(!D)return m.replaceChildren(h("div",{class:"vacio"},h("h2",{},"Agrega el primer proyecto"),h("p",{},"El programa busca las carpetas que parecen proyectos y tú eliges cuáles seguir."),h("button",{class:"p",onclick:agregar},"Agregar proyecto")));
- const p=D.proyecto,r=D.resultado;
- const k=[h("div",{class:"cab"},h("div",{},h("h2",{},(p.numero?p.numero+". ":"")+p.nombre),h("div",{class:"meta"},[p.cliente,p.estado,p.responsable&&"Responsable: "+p.responsable].filter(Boolean).join(" · "))),h("div",{class:"fila"},h("button",{onclick:()=>editar(p)},"Editar"),p.jira&&h("button",{onclick:()=>open(p.jira,"_blank","noopener")},"Abrir Jira"),h("button",{class:p.acc?null:"p",onclick:abrir("")},"Abrir carpeta"),p.acc&&h("button",{class:"p",onclick:()=>open(p.acc,"_blank","noopener")},"Abrir modelo en ACC"))),
-  p.notas&&h("p",{style:"white-space:pre-wrap;max-width:70ch"},p.notas)];
- if(r.error)k.push(h("div",{class:"av"},r.error));
- else{k.push(h("p",{class:"meta",style:"margin:14px 0 0"},vacia(r.ultima)?"La carpeta está vacía.":["Última modificación: "+fecha(r.ultima)+" ("+hace(r.ultima)+"), en ",h("button",{class:"t",onclick:abrir(r.ultimoArchivo,"carpeta")},r.ultimoArchivo.split("/").pop()),". ",h("button",{class:"t",onclick:haz(async()=>{await api("revisar",{ID:id});await cargar();decir("Carpeta revisada.")})},"Revisar ahora")]));
-  k.push(h("div",{class:"tabs",role:"tablist"},[["laminas","Láminas"],["archivos","Todos los archivos ("+D.total+")"]].map(([v,t])=>h("button",{role:"tab","aria-selected":String(tab===v),onclick:()=>{tab=v;principal()}},t))));
-  k.push(tab==="laminas"?laminas(p,r):archivos(r))}
- m.replaceChildren(...k.flat(9).filter(Boolean));m.scrollTop=y}
-function celda(a){return a?h("td",{class:"f"},h("button",{class:"t d",title:"Abrir "+a.nombre,onclick:abrir(a.rel)},fecha(a.exportado)),a.soloNube&&h("div",{class:"g",style:"font-size:12px"},"Solo en la nube")):h("td",{class:"f al"},"Sin exportar")}
-// Estado de una lámina: al día (lleno), con algo por revisar (a medias) o sin exportar (vacío).
-const estado=l=>!l.pdf&&!l.dwg?"falta":l.avisos.length?"vieja":"aldia";
-function laminas(p,r){if(!r.conjuntos.length)return h("p",{class:"g"},"No hay láminas. El programa las reconoce en carpetas llamadas PDF y DWG, con nombres como «E03 - PLANTA».");
- return r.conjuntos.map(c=>{const es=c.laminas.map(estado),n=x=>es.filter(e=>e===x).length,fr=[n("aldia")+" de "+pl(es.length,"lámina","láminas")+" al día."];const o=[];if(n("vieja"))o.push(n("vieja")+" por revisar");if(n("falta"))o.push(n("falta")+" sin exportar");if(o.length)fr.push(o.join(", ")+".");
- return h("section",{},h("div",{class:"cab"},h("div",{},h("h3",{},c.nombre),c.ubicacion&&h("div",{class:"g",style:"font-size:13px"},c.ubicacion)),
-  h("div",{class:"fila",style:"gap:18px"},h("button",{class:"t",onclick:()=>modelo(p,c)},"Anotar cambio del modelo"),h("button",{class:"t",onclick:()=>esperadas(p,c)},"Láminas esperadas"))),
-  es.length?h("div",{class:"res"},h("div",{class:"bl","aria-hidden":"true"},es.slice(0,60).map(e=>h("i",{class:"i "+e}))),h("span",{},fr.join(" "))):null,
-  c.cambioModelo&&h("div",{class:"g"},"Último cambio del modelo anotado: "+fecha(c.cambioModelo)+(c.cambioPor?", por "+c.cambioPor:"")+"."),
-  c.avisos.length?h("div",{class:"av"},h("ul",{},c.avisos.map(a=>h("li",{},a.texto)))):null,
-  c.laminas.length?h("div",{class:"tb"},h("table",{},h("thead",{},h("tr",{},h("th",{colspan:2},"Lámina"),["PDF","DWG","Estado"].map(t=>h("th",{},t)))),h("tbody",{},c.laminas.map((l,i)=>h("tr",{class:es[i]==="vieja"?"m":null},h("td",{class:"f n"},l.codigo),h("td",{class:"lam"},l.nombre),celda(l.pdf),celda(l.dwg),h("td",{},h("div",{class:"e"},h("span",{class:"i "+es[i]}),h("div",{class:es[i]==="aldia"?null:"al"},es[i]==="aldia"?"Al día":es[i]==="falta"?"Falta en el set":l.avisos.map(a=>h("div",{},a.texto)))))))))):h("p",{class:"g"},"No hay láminas en esta carpeta."))})}
-function archivos(r){return h("div",{},h("p",{class:"g"},r.truncado?"Se muestran los 3000 más recientes.":"Del más reciente al más antiguo."),h("div",{class:"tb"},h("table",{},h("thead",{},h("tr",{},["Archivo","Modificado","Tamaño",""].map(t=>h("th",{},t)))),h("tbody",{},r.archivos.slice(0,limite).map(a=>h("tr",{},h("td",{style:"overflow-wrap:anywhere"},h("button",{class:"t d",onclick:abrir(a.rel)},a.nombre),h("div",{class:"g",style:"font-size:12px"},a.rel.split("/").slice(0,-1).join(" / "))),h("td",{class:"f"},fecha(a.modificado)),h("td",{class:"f"},tam(a.tam)),h("td",{class:"f"},h("button",{class:"t",onclick:abrir(a.rel,"carpeta")},"Ver en carpeta"))))))),r.archivos.length>limite&&h("p",{},h("button",{onclick:()=>{limite+=500;principal()}},"Mostrar más")))}
-let limite=300;
+ D=id?await api("proyecto?id="+id):null;pintar()}
+const irA=(i,codigo)=>haz(async()=>{id=i;conj=null;sel=codigo||null;vista="mesa";filtro="";limite=300;await cargar();scrollTo(0,0)});
+function pintar(){const f=document.activeElement&&document.activeElement.dataset.k,cur=f==="q"&&$("[data-k=q]").selectionStart,m=$(".mesa"),y=m?m.scrollTop:0,mismo=m&&m.dataset.id===id;
+ $("#app").replaceChildren(id&&D?proyecto():inicio());if(mismo)$(".mesa").scrollTop=y;ponerVisor(true);
+ if(f){const e=document.querySelector(`[data-k="${CSS.escape(f)}"]`);if(e){e.focus({preventScroll:true});if(f==="q")e.setSelectionRange(cur,cur)}}
+ if(filtro)resultados()}
+function logo(oscuro){const e=$("#logo").content.firstElementChild.cloneNode(true);if(oscuro)[["#FBE37B","#3A33C0"],["#FFFFFF","#3A33C0"]].forEach(([a,b])=>e.querySelectorAll(`g [fill="${a}"]`).forEach(x=>x.setAttribute("fill",b))),e.querySelectorAll(':scope>[fill="#FFFFFF"]').forEach(x=>x.setAttribute("fill","#16143A"));return h("div",{class:"logo"},e)}
 
+let tq;function buscador(){return h("div",{class:"busca",onkeydown:e=>{if(e.key==="Escape"){filtro="";$("[data-k=q]").value="";resultados()}}},h("input",{type:"search","data-k":"q",placeholder:"Buscar lámina o proyecto","aria-label":"Buscar lámina o proyecto",value:filtro,oninput:e=>{filtro=e.target.value;clearTimeout(tq);tq=setTimeout(resultados,150)}}),h("div",{id:"res"}))}
+async function resultados(){const c=$("#res"),q=filtro.trim().toLowerCase();if(!c)return;if(q.length<2)return c.replaceChildren();
+ const ps=E.proyectos.filter(p=>[p.numero,p.nombre,p.cliente,p.responsable].join(" ").toLowerCase().includes(q)),r=await api("buscar?q="+encodeURIComponent(q)).catch(()=>[]);if(filtro.trim().toLowerCase()!==q||!$("#res"))return;
+ $("#res").replaceChildren(h("div",{class:"res"},ps.map(p=>h("button",{onclick:irA(p.id)},h("b",{},p.nombre),h("small",{},"Proyecto"+(p.cliente?" de "+p.cliente:"")))),r.slice(0,60).map(x=>h("button",{onclick:abrirDe(x.id,x.archivo.rel)},x.archivo.nombre,h("small",{},x.proyecto+". "+fecha(x.archivo.exportado)))),!ps.length&&!r.length&&h("p",{},"No hay resultados.")))}
+
+const NUM=["Ningún","Un","Dos","Tres","Cuatro","Cinco","Seis","Siete","Ocho","Nueve","Diez"];
+function inicio(){const listo=E.raiz&&!E.errorRaiz,ps=E.proyectos.filter(p=>arch||p.estado!=="Archivado"),mal=p=>p.error||p.avisos>0,n=ps.filter(mal).length,leyendo=ps.some(p=>!p.revisado);
+ ps.sort((a,b)=>mal(b)-mal(a));let t,c;
+ if(!listo){t=E.errorRaiz?"No se encuentra la carpeta compartida":"Elige la carpeta del equipo";c=[h("p",{style:"font-size:19px;max-width:44ch;margin-top:0"},E.errorRaiz||"Es la carpeta de OneDrive donde se guardan los proyectos. Solo se elige una vez en cada computadora."),h("button",{class:"p",onclick:elegirRaiz},"Elegir carpeta")]}
+ else if(!ps.length){t="Agrega el primer proyecto";c=[h("p",{style:"font-size:19px;max-width:44ch;margin-top:0"},"Scout busca las carpetas que parecen proyectos y tú eliges cuáles seguir."),h("button",{class:"p",onclick:agregar},"Agregar proyecto")]}
+ else{t=n?(NUM[n]||n)+(n===1?" proyecto pide revisión":" proyectos piden revisión"):leyendo?"Leyendo las carpetas…":"Todo está al día";c=h("div",{class:"pilas"},ps.map(pila))}
+ const rec=E.recientes||[];
+ return h("div",{class:"ini"},h("header",{class:"top"},logo(true),listo&&h("div",{class:"fila"},buscador(),h("button",{class:"p",onclick:agregar},"Agregar proyecto"))),h("h1",{},t),h("main",{class:"cu"},c),
+  h("footer",{class:"bajo"},rec.length?h("b",{},"Lo último"):null,rec.map(x=>h("button",{class:"t",style:"font-weight:400",onclick:irA(x.id,x.codigo)},h("span",{class:"cod"},x.codigo)," "+x.nombre+", "+x.proyecto,h("br"),"Exportada: "+fecha(x.fecha).toLowerCase())),
+   h("div",{class:"der"},E.nueva&&h("div",{class:"nueva"},"Versión "+E.nueva+" lista. ",h("button",{class:"t",onclick:haz(async()=>{await api("reiniciar",{});window.close();decir("Se está abriendo la versión nueva. Puedes cerrar esta ventana.")})},"Reiniciar ahora")),
+    listo&&h("label",{style:"display:flex;gap:7px;align-items:center;cursor:pointer"},h("input",{type:"checkbox","data-k":"arch",checked:arch,onchange:e=>{arch=e.target.checked;pintar()}}),"Ver archivados"),
+    listo&&h("button",{class:"t",onclick:elegirRaiz},"Cambiar carpeta del equipo"),
+    h("span",{},"Versión "+E.version+(E.version==="0.0.0"?" (copia de prueba)":E.errorActualizacion?". No se pudo buscar actualizaciones.":"")))))}
+function pila(p){const tot=p.laminas,mx=14,hojas=[...Array(p.alDia).fill("a"),...Array(p.porRevisar).fill("v"),...Array(p.faltan).fill("f")];
+ let hs=hojas;if(tot>mx){const m=hojas.filter(x=>x!=="a").slice(0,mx-3);hs=[...Array(mx-m.length).fill("a"),...m].slice(0,mx)}
+ const W=232,H=164,k=hs.length,alto=Math.max(k,8)*11,g=sv("svg",{viewBox:`-2 -2 ${W+mx*8+6} ${H+alto+8}`,"aria-hidden":"true"});
+ for(let i=k-1;i>=0;i--){const e=hs[i],r=sv("rect",{x:(i+1)*8,y:alto-(i+1)*11,width:W,height:H,fill:e==="f"?"none":"#fff",stroke:e==="a"?"#16143A":"#CF3417","stroke-width":e==="a"?2:3,class:"hoja"});r.style.setProperty("--n",i+1);if(e==="f")r.setAttribute("stroke-dasharray","9 7");g.append(r)}
+ const tx=(x,y,s,f,t,w)=>{const e=sv("text",{x,y,"font-size":s,fill:f,"font-weight":w,style:"font-stretch:112%"});e.textContent=t;return e};
+ g.append(sv("rect",{x:0,y:alto,width:W,height:H,fill:"#3A33C0",stroke:"#16143A","stroke-width":2}));
+ if(p.revisado&&!p.error&&tot)g.append(tx(16,alto+110,98,p.alDia<tot?"#FBE37B":"#fff",String(p.alDia),750),tx(18,alto+144,21,"#fff",`de ${tot} al día`,600));
+ else g.append(tx(18,alto+144,21,"#fff",p.error?"No se encuentra":p.revisado?"Sin láminas":"Leyendo…",600));
+ const o=[];if(p.porRevisar)o.push(p.porRevisar+" por revisar");if(p.faltan)o.push(p.faltan+" por exportar");if(p.sueltos)o.push(pl(p.sueltos,"archivo fuera de lugar","archivos fuera de lugar"));
+ return h("button",{class:"pila","data-k":"p"+p.id,onclick:irA(p.id)},g,h("b",{},p.nombre),p.error?h("span",{class:"m"},"Carpeta no encontrada"):o.length?h("span",{class:"m"},frase(o)):p.revisado?h("span",{style:"margin-top:6px"},tot?(p.conLista?"Set completo":"Al día, sin lista de láminas esperadas"):"Sin láminas todavía"):null,h("span",{},p.revisado&&!p.error&&!vacia(p.ultima)?fecha(p.ultima):""))}
+
+const claveSel=l=>l&&l.codigo;
+function hallazgos(c){return c?c.laminas.filter(l=>l.avisos.length):[]}
+function actual(){const cs=D.resultado.conjuntos;return cs.find(c=>c.clave===conj)||cs.find(c=>sel&&c.laminas.some(l=>l.codigo===sel))||cs.find(c=>c.total)||cs[0]}
+function proyecto(){const p=D.proyecto,r=D.resultado,c=actual();conj=c?c.clave:null;
+ let l=c&&c.laminas.find(l=>l.codigo===sel);if(c&&!l)l=hallazgos(c)[0]||[...c.laminas].sort((a,b)=>new Date(ult(b))-new Date(ult(a)))[0];sel=claveSel(l);
+ let sub="";if(r.error)sub=r.error;else if(!c)sub="No hay láminas todavía.";else{const es=c.laminas.map(estado),n=x=>es.filter(e=>e===x).length,o=[];if(n("aldia"))o.push(pl(n("aldia"),"lista","listas"));if(n("vieja"))o.push(n("vieja")+" por revisar");if(n("falta"))o.push(n("falta")+" por exportar");sub=(o.length?"Set "+c.nombre.toLowerCase()+": "+frase(o):"Set "+c.nombre.toLowerCase()+": sin láminas")+"."}
+ const cuerpo=r.error?null:vista==="archivos"?archivos(r):!c?h("p",{style:"max-width:52ch"},"Scout reconoce las láminas en carpetas llamadas PDF y DWG, con nombres como «E03 - PLANTA»."):vista==="lista"?lista(c):mesa(c);
+ return h("div",{class:"proy"},h("div",{class:"mesa","data-id":id},h("header",{class:"top"},h("button",{class:"t","aria-label":"Todos los proyectos",onclick:irA(null)},logo()),h("button",{class:"t",style:"font-weight:400",onclick:irA(null)},"Todos los proyectos"),buscador()),
+  h("h1",{},p.nombre),h("p",{class:"sub"},sub),
+  h("div",{class:"fila acc"},h("button",{class:"t",onclick:abrir("")},"Abrir carpeta"),p.acc&&h("button",{class:"t",onclick:()=>open(p.acc,"_blank","noopener")},"Abrir modelo en ACC"),p.jira&&h("button",{class:"t",onclick:()=>open(p.jira,"_blank","noopener")},"Abrir Jira"),c&&h("button",{class:"t",onclick:()=>modelo(p,c)},"Anotar cambio del modelo"),c&&h("button",{class:"t",onclick:()=>esperadas(p,c)},"Láminas esperadas"),h("button",{class:"t",onclick:()=>editar(p)},"Editar proyecto")),
+  (p.notas||p.responsable||p.estado!=="Activo"||c&&c.cambioModelo)&&h("p",{style:"padding:0 40px;margin:12px 0 0;white-space:pre-wrap;max-width:90ch"},[p.estado!=="Activo"&&p.estado+".",p.responsable&&"Responsable: "+p.responsable+".",c&&c.cambioModelo&&"El modelo cambió: "+fecha(c.cambioModelo).toLowerCase()+(c.cambioPor?", según "+c.cambioPor:"")+".",p.notas].filter(Boolean).join(" ")),
+  r.conjuntos.length>1&&h("div",{class:"fila conj",role:"group","aria-label":"Sets"},r.conjuntos.map(x=>h("button",{"aria-pressed":String(x===c),"data-k":"c"+x.clave,title:x.ubicacion,onclick:()=>{conj=x.clave;sel=null;if(vista==="archivos")vista="mesa";pintar()}},(r.conjuntos.filter(y=>y.nombre===x.nombre).length>1?x.ubicacion.split(" / ").pop()+", ":"")+x.nombre+(x.total?" ("+x.total+")":"")))),
+  c&&c.avisos.length&&vista!=="archivos"?h("div",{class:"nota"},h("ul",{},c.avisos.map(a=>h("li",{},a.texto)))):null,
+  h("main",{class:"cont"},cuerpo),
+  h("footer",{class:"pieb"},h("span",{},"Revisado "+hace(D.revisado)+". ",h("button",{class:"t",onclick:haz(async()=>{await api("revisar",{ID:id});await cargar();decir("Carpeta revisada.")})},"Revisar ahora")),h("div",{class:"vista",role:"group","aria-label":"Vista"},[["mesa","Mesa"],["lista","Lista"],["archivos","Archivos"]].map(([v,t])=>h("button",{"aria-pressed":String(vista===v),"data-k":"v"+v,onclick:()=>{vista=v;pintar()}},t))))),
+  panel(c,l))}
+function mesa(c){return h("div",{class:"lams"},c.laminas.map(l=>{const e=estado(l);const hj=h("span",{class:"h"},h("span",{class:"g"},l.codigo));if(l.pdf&&!l.pdf.soloNube)mini(hj,l);
+  return h("button",{class:"lam "+e,"aria-pressed":String(l.codigo===sel),"data-k":"l"+l.codigo,"data-c":l.codigo,onclick:()=>elegir(l.codigo),ondblclick:()=>{const a=l.pdf||l.dwg;if(a)abrir(a.rel)()}},hj,h("span",{class:"n"},l.nombre||"Sin nombre todavía"),h("span",{class:"f"},e==="falta"?"Sin exportar":e==="vieja"?corto(l):fecha(ult(l))))}),h("div",{id:"visor",class:"ya"},h("i"),h("i")))}
+function corto(l){if(!l.pdf)return"Falta el PDF";if(!l.dwg)return"Falta el DWG";const p=new Date(l.pdf.exportado),d=new Date(l.dwg.exportado),f=a=>fecha(a.exportado).split(",")[0].toLowerCase();if(Math.abs(p-d)>864e5)return p>d?"DWG: "+f(l.dwg):"PDF: "+f(l.pdf);return"Por revisar: "+fecha(ult(l)).toLowerCase()}
+function elegir(x){sel=x;document.querySelectorAll(".lam").forEach(e=>e.setAttribute("aria-pressed",String(e.dataset.c===x)));const c=actual();$(".panel").replaceWith(panel(c,c.laminas.find(l=>l.codigo===x)));ponerVisor(false)}
+function ponerVisor(ya){const v=$("#visor"),s=v&&document.querySelector('.lam[aria-pressed=true] .h');if(!v)return;if(!s){v.style.display="none";return}
+ const a=s.getBoundingClientRect(),b=v.parentNode.getBoundingClientRect(),m=20;v.classList.toggle("ya",ya);v.style.width=a.width+2*m+"px";v.style.height=a.height+2*m+"px";v.style.transform=`translate(${a.left-b.left-m}px,${a.top-b.top-m}px)`}
+addEventListener("resize",()=>ponerVisor(true));document.fonts.ready.then(()=>ponerVisor(true));
+function panel(c,l){if(!l)return h("aside",{class:"panel"},h("div",{class:"q"},"Scout"),h("p",{class:"dice"},D.resultado.error||"Cuando se exporte la primera lámina, aparecerá aquí."));
+ const hs=hallazgos(c),mal=l.avisos.length,e=estado(l),i=hs.indexOf(l),s=hs.length&&(i<0?hs[0]:hs.length>1?hs[(i+1)%hs.length]:null);
+ const p=l.pdf&&new Date(l.pdf.exportado),d=l.dwg&&new Date(l.dwg.exportado),dif=p&&d&&Math.abs(p-d)>864e5,pr=p<=d;
+ const pt=(t,a)=>h("div",{},h("b",{},t),h("div",{},fecha(a.exportado)));
+ return h("aside",{class:"panel","aria-live":"polite",style:`--tc:${Math.min(118,Math.round(330/Math.max(3,l.codigo.length)))}px`},h("div",{class:"q"},mal?"Scout encontró":"Lámina al día"),h("h2",{},l.codigo),h("p",{class:"n"},l.nombre),
+  e==="falta"?h("p",{class:"dice m"},"Todavía no se ha exportado."):mal?l.avisos.map(a=>h("p",{class:"dice m"},a.texto)):h("p",{class:"dice"},p&&d?"El PDF y el DWG están al día.":"El archivo está al día."),
+  p&&d?h("div",{class:"linea"},dif?[h("div",{class:"b m"}),h("div",{class:"r"},pr?[pt("PDF",l.pdf),pt("DWG",l.dwg)]:[pt("DWG",l.dwg),pt("PDF",l.pdf)])]:h("div",{class:"r"},pt("PDF",l.pdf),pt("DWG",l.dwg))):(p||d)?h("div",{class:"linea"},pt(p?"PDF":"DWG",l.pdf||l.dwg)):null,
+  [l.pdf,l.dwg].some(a=>a&&a.soloNube)&&h("p",{style:"margin:14px 0 0"},"Está solo en la nube. Al abrirlo, OneDrive lo descarga."),
+  (p||d)&&h("div",{class:"bot"},h("button",{class:"p",disabled:!p,onclick:p&&abrir(l.pdf.rel)},"Abrir PDF"),h("button",{disabled:!d,onclick:d&&abrir(l.dwg.rel)},"Abrir DWG"),h("button",{onclick:abrir((l.pdf||l.dwg).rel,"carpeta")},"Mostrar en la carpeta")),
+  s&&h("div",{class:"sig"},h("button",{"data-k":"sig",onclick:()=>{if(vista!=="mesa"){sel=s.codigo;pintar()}else{elegir(s.codigo);document.querySelector(`[data-c="${CSS.escape(s.codigo)}"]`).scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}$("[data-k=sig]").focus({preventScroll:true})}},h("span",{},i<0?pl(hs.length,"hallazgo","hallazgos")+" en este set":`Siguiente hallazgo, ${(i+1)%hs.length+1} de ${hs.length}`,h("b",{},s.codigo+(estado(s)==="falta"?" sin exportar":" por revisar"))),flecha())))}
+function flecha(){return sv("svg",{width:34,height:26,viewBox:"0 0 34 26","aria-hidden":"true"},sv("path",{d:"M0 13H31M20 2L31 13L20 24",fill:"none",stroke:"#16143A","stroke-width":4}))}
+function celda(a){return a?h("td",{class:"f"},h("button",{class:"t d",title:"Abrir "+a.nombre,onclick:abrir(a.rel)},fecha(a.exportado)),a.soloNube&&h("div",{class:"g",style:"font-size:13px"},"Solo en la nube")):h("td",{class:"f al"},"Sin exportar")}
+function lista(c){return h("div",{class:"tb"},h("table",{},h("thead",{},h("tr",{},h("th",{colspan:2},"Lámina"),["PDF","DWG","Estado"].map(t=>h("th",{},t)))),h("tbody",{},c.laminas.map(l=>{const e=estado(l);return h("tr",{class:e==="vieja"?"m":null},h("td",{class:"f n"},h("button",{class:"t",onclick:()=>{sel=l.codigo;pintar()}},l.codigo)),h("td",{},l.nombre),celda(l.pdf),celda(l.dwg),h("td",{class:e==="aldia"?null:"al"},e==="aldia"?"Al día":e==="falta"?"Falta en el set":l.avisos.map(a=>h("div",{},a.texto))))}))))}
+
+// Miniaturas: la primera página de cada PDF, una a la vez. Se guardan en esta computadora.
+let cola=Promise.resolve(),pdfjs=null;const listas=new Map();
+function mini(hj,l){const u=`id=${id}&rel=${encodeURIComponent(l.pdf.rel)}`,k=u+l.pdf.modificado+l.pdf.tam,pon=s=>hj.append(h("img",{src:s,alt:"",draggable:"false"}),h("span",{class:"c"},l.codigo));
+ if(listas.has(k)){const s=listas.get(k);if(s)pon(s);return}
+ cola=cola.then(async()=>{if(listas.has(k)){if(listas.get(k)&&hj.isConnected)pon(listas.get(k));return}if(!hj.isConnected)return;let s="";
+  try{const r=await fetch("/api/mini?"+u);if(r.status===200)s=URL.createObjectURL(await r.blob());else if(r.status===204)s=await dibujar(u)}catch(e){console.warn("Sin miniatura",e)}
+  listas.set(k,s);if(s){const x=hj.isConnected?hj:document.querySelector(`[data-c="${CSS.escape(l.codigo)}"] .h`);if(x&&!x.querySelector("img")){hj=x;pon(s)}}})}
+async function dibujar(u){if(!pdfjs){pdfjs=await import("/pdfjs/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="/pdfjs/pdf.worker.min.mjs"}
+ const t=pdfjs.getDocument({url:"/api/pdf?"+u,isEvalSupported:false,disableAutoFetch:true,verbosity:0});let fin;const lim=new Promise((_,n)=>fin=setTimeout(()=>n(Error("tardó demasiado")),25000));
+ try{return await Promise.race([lim,(async()=>{const d=await t.promise,g=await d.getPage(1),b=g.getViewport({scale:1}),v=g.getViewport({scale:560/Math.max(b.width,b.height*17/12)}),c=h("canvas",{width:Math.round(v.width),height:Math.round(v.height)});await g.render({canvasContext:c.getContext("2d"),viewport:v}).promise;
+  const s=c.toDataURL("image/jpeg",.86);api("mini?"+u,{Datos:s.split(",")[1]}).catch(()=>{});return s})()])}finally{clearTimeout(fin);t.destroy()}}
+
+function archivos(r){return h("div",{},h("p",{class:"g"},r.truncado?"Se muestran los 3000 más recientes.":"Del más reciente al más antiguo."),h("div",{class:"tb"},h("table",{},h("thead",{},h("tr",{},["Archivo","Modificado","Tamaño",""].map(t=>h("th",{},t)))),h("tbody",{},r.archivos.slice(0,limite).map(a=>h("tr",{},h("td",{style:"overflow-wrap:anywhere"},h("button",{class:"t d",onclick:abrir(a.rel)},a.nombre),h("div",{class:"g",style:"font-size:12px"},a.rel.split("/").slice(0,-1).join(" / "))),h("td",{class:"f"},fecha(a.modificado)),h("td",{class:"f"},tam(a.tam)),h("td",{class:"f"},h("button",{class:"t",onclick:abrir(a.rel,"carpeta")},"Ver en carpeta"))))))),r.archivos.length>limite&&h("p",{},h("button",{onclick:()=>{limite+=500;principal()}},"Mostrar más")))}
 function dialogo(titulo,cuerpo,ok,accion){const d=$("#d");const b=accion&&h("button",{class:"p",type:"submit"},ok);
  const f=h("form",{onsubmit:async e=>{e.preventDefault();b.disabled=true;try{await accion();d.close();await cargar()}catch(x){decir(x.message);er.textContent=x.message}b.disabled=false}},h("h2",{},titulo),cuerpo);
  const er=h("p",{class:"al",role:"alert"});f.append(er,h("div",{class:"fin"},h("button",{type:"button",onclick:()=>d.close()},"Cancelar"),b));d.replaceChildren(f);if(!d.open)d.showModal();return d}
@@ -185,16 +271,16 @@ const elegirRaiz=haz(async()=>{const r=await api("raices");let v="";const otra=h
  dialogo("Carpeta compartida",h("div",{class:"form"},h("p",{style:"margin:0"},con.length?"Elige la carpeta que ya tiene la lista del equipo.":"Elige la biblioteca de OneDrive donde están los proyectos. Todo el equipo debe elegir la misma."),con.length+sin.length?h("div",{class:"nav",style:"height:auto;max-height:240px"},con.map(x=>op(x,"Ya tiene la lista del equipo")),sin.map(x=>op(x))):null,campo("Carpeta",otra),h("div",{},h("button",{type:"button",onclick:abrirEx},"Buscar carpeta"))),"Usar esta carpeta",async()=>{await api("raiz",{Ruta:otra.value});id=null})});
 const agregar=haz(async()=>{if(!E.raiz)return elegirRaiz();dialogo("Agregar proyecto",h("p",{},"Buscando proyectos en la carpeta compartida…"));const r=await api("detectar");const el=new Set();
  const mano=h("button",{type:"button",onclick:haz(()=>explorar(E.raiz,E.raiz,x=>{if(x==null)return agregar();const b=x.split("/"),u=b.pop(),m=u.match(/^(\d{2,4})\s*[.\-_]\s*(.+)$/);editar({numero:m?m[1]:"",nombre:m?m[2]:u,cliente:b.pop()||"",carpeta:x,estado:"Activo",conjuntos:{}})}))},"Elegir la carpeta a mano");
- dialogo("Agregar proyecto",h("div",{class:"form"},r.length?[h("p",{style:"margin:0"},"Estas carpetas parecen proyectos. Marca las que quieras seguir."),h("div",{class:"nav"},r.map(x=>h("label",{},h("input",{type:"checkbox",onchange:e=>e.target.checked?el.add(x):el.delete(x)}),h("span",{},h("div",{class:"n"},x.numero+". "+x.nombre),h("small",{class:"g"},x.carpeta.split("/").slice(0,-1).join(" / "))))))]:h("p",{},"No se encontraron carpetas nuevas con nombre de proyecto."),h("div",{},mano)),"Agregar",async()=>{if(!el.size)throw Error("Marca al menos un proyecto.");for(const x of [...el]){const g=await api("proyecto",{...x,estado:"Activo",conjuntos:{}});el.delete(x);id=g.id}})});
+ dialogo("Agregar proyecto",h("div",{class:"form"},r.length?[h("p",{style:"margin:0"},"Estas carpetas parecen proyectos. Marca las que quieras seguir."),h("div",{class:"nav"},r.map(x=>h("label",{},h("input",{type:"checkbox",onchange:e=>e.target.checked?el.add(x):el.delete(x)}),h("span",{},h("div",{class:"n"},x.numero+". "+x.nombre),h("small",{class:"g"},x.carpeta.split("/").slice(0,-1).join(" / "))))))]:h("p",{},"No se encontraron carpetas nuevas con nombre de proyecto."),h("div",{},mano)),"Agregar",async()=>{if(!el.size)throw Error("Marca al menos un proyecto.");const varios=el.size>1;for(const x of [...el]){const g=await api("proyecto",{...x,estado:"Activo",conjuntos:{}});el.delete(x);id=varios?null:g.id}})});
 function ajustar(p,c,f){const n=copia(p);n.conjuntos=n.conjuntos||{};const a=n.conjuntos[c.clave]||{};f(a);n.conjuntos[c.clave]=a;return api("proyecto",n)}
 function esperadas(p,c){const t=h("textarea",{rows:4});t.value=c.esperadas.join(", ");
  dialogo("Láminas esperadas de "+c.nombre,h("div",{class:"form"},h("p",{style:"margin:0"},"Escribe los códigos que debe tener el set. El programa avisa cuando falte alguno. Ejemplo: E00-E07, T-E02"),campo("Códigos",t),h("div",{},h("button",{type:"button",onclick:()=>t.value=c.laminas.filter(l=>l.pdf||l.dwg).map(l=>l.codigo).join(", ")},"Usar las láminas que hay ahora"))),"Guardar",()=>ajustar(p,c,a=>a.esperadas=t.value.trim()?[t.value]:[]))}
 function modelo(p,c){const x=new Date(),z=n=>String(n).padStart(2,"0"),v=h("input",{type:"datetime-local",value:`${x.getFullYear()}-${z(x.getMonth()+1)}-${z(x.getDate())}T${z(x.getHours())}:${z(x.getMinutes())}`});const q=h("input",{placeholder:"Tu nombre"});
  dialogo("Cambio del modelo de "+c.nombre,h("div",{class:"form"},h("p",{style:"margin:0"},"Anota cuándo cambió el modelo de Revit. Las láminas exportadas antes quedarán marcadas para exportarse de nuevo."),campo("Fecha y hora del cambio",v),campo("Quién lo anota",q)),"Guardar",()=>{if(!v.value)throw Error("Escribe la fecha.");return ajustar(p,c,a=>{a.cambioModelo=new Date(v.value).toISOString();a.cambioPor=q.value.trim()})})}
-let tq;$("#q").oninput=e=>{filtro=e.target.value;clearTimeout(tq);tq=setTimeout(lista,150)};
-let pend;const ev=new EventSource("/api/eventos");ev.onmessage=()=>{clearTimeout(pend);pend=setTimeout(haz(async()=>{if($("#d").open){E=await api("estado");lista();pie();return}await cargar()}),200)};
+document.addEventListener("click",e=>{if(filtro&&!e.target.closest(".busca")){filtro="";const q=$("[data-k=q]");if(q)q.value="";resultados()}});
+let pend;const ev=new EventSource("/api/eventos");ev.onmessage=()=>{clearTimeout(pend);pend=setTimeout(haz(async()=>{if($("#d").open)return;await cargar()}),200)};
+$("#d").addEventListener("close",()=>{haz(cargar)()});
 haz(cargar)();
-setInterval(()=>{if(E&&!filtro&&!$("#d").open)lista()},60000);
 </script>
 </body>
 </html>

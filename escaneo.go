@@ -2,6 +2,7 @@ package main
 
 import (
 	"io/fs"
+	"math"
 	"os"
 	"path"
 	"path/filepath"
@@ -374,9 +375,9 @@ func armarLaminas(base string, c *Conjunto, as []*Archivo, ambos bool) {
 			if l.PDF != nil && l.DWG != nil {
 				d := l.PDF.Exportado.Sub(l.DWG.Exportado)
 				if d > 24*time.Hour {
-					l.Avisos = append(l.Avisos, Aviso{"fecha", "El DWG es más viejo que el PDF."})
+					l.Avisos = append(l.Avisos, Aviso{"fecha", "El DWG quedó " + dias(d) + " atrás del PDF."})
 				} else if d < -24*time.Hour {
-					l.Avisos = append(l.Avisos, Aviso{"fecha", "El PDF es más viejo que el DWG."})
+					l.Avisos = append(l.Avisos, Aviso{"fecha", "El PDF quedó " + dias(-d) + " atrás del DWG."})
 				}
 			}
 			if c.CambioModelo != nil {
@@ -388,7 +389,7 @@ func armarLaminas(base string, c *Conjunto, as []*Archivo, ambos bool) {
 					viejos = append(viejos, "DWG")
 				}
 				if len(viejos) > 0 {
-					l.Avisos = append(l.Avisos, Aviso{"fecha", strings.Join(viejos, " y ") + map[bool]string{true: " anteriores", false: " anterior"}[len(viejos) > 1] + " al último cambio del modelo."})
+					l.Avisos = append(l.Avisos, Aviso{"fecha", map[bool]string{true: "El PDF y el DWG son anteriores", false: "El " + viejos[0] + " es anterior"}[len(viejos) > 1] + " al último cambio del modelo."})
 				}
 			}
 		}
@@ -440,4 +441,12 @@ func detectar(raiz string) []Detectado {
 	}
 	ir(".", 0)
 	return out
+}
+
+func dias(d time.Duration) string {
+	n := int(math.Round(d.Hours() / 24))
+	if n == 1 {
+		return "1 día"
+	}
+	return strconv.Itoa(n) + " días"
 }

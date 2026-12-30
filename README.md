@@ -30,6 +30,8 @@ Queda un acceso directo en el escritorio y en el menú Inicio. Para desinstalar,
 - **Láminas esperadas** define qué debe tener el set, por ejemplo `E00-E07, T-E02`.
 - **Anotar cambio del modelo** marca para reexportar todo lo que se exportó antes de esa fecha. Se anota a mano: Scout no lee los modelos de Revit ni ACC.
 
+La vista **Mesa** muestra la primera página de cada PDF. Las que están solo en la nube aparecen con su código, porque verlas obligaría a descargarlas.
+
 Scout reconoce las láminas en carpetas llamadas `PDF` y `DWG`, con nombres como `E03 - PLANTA ELÉCTRICA`. No toma en cuenta las subcarpetas de `PDF` y `DWG`.
 
 ### Qué fecha se muestra
@@ -63,9 +65,10 @@ go run . --portatil
 | `datos.go` | Lista compartida y ajustes de cada computadora |
 | `actualizar.go` | Actualización automática |
 | `servidor.go`, `web/` | Ventana de la aplicación |
+| `miniaturas.go`, `pdfjs/` | Vista previa de los PDF |
 | `plat_windows.go` | Instalación y funciones de Windows |
 | `marca.go` | Nombre de la aplicación |
 
 ## Licencia
 
-[GPL v3](LICENSE). La tipografía Archivo usa la [SIL Open Font License](licencias/Archivo-OFL.txt).
+[GPL v3](LICENSE). La tipografía Archivo usa la [SIL Open Font License](licencias/Archivo-OFL.txt) y PDF.js, la [Apache 2.0](licencias/pdfjs-Apache-2.0.txt).
