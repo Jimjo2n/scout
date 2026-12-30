@@ -80,6 +80,7 @@ fn main() {
             commands::search,
         ])
         .setup(|app| {
+            open_window(app)?;
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 local::clean_previews();
@@ -97,6 +98,18 @@ fn main() {
         })
         .run(tauri::generate_context!())
         .expect("Scout could not start");
+}
+
+fn open_window(app: &tauri::App) -> tauri::Result<()> {
+    let mut window = tauri::WebviewWindowBuilder::from_config(app, &app.config().app.windows[0])?;
+    // Only tests/window.mjs sets this. WebView2 ignores its own variable for extra arguments
+    // because Tauri always passes some, so those are repeated here.
+    if let Some(port) = std::env::var("SCOUT_TEST_PORT").ok().and_then(|p| p.parse::<u16>().ok()) {
+        window = window.additional_browser_args(&format!(
+            "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port={port}"
+        ));
+    }
+    window.build().map(|_| ())
 }
 
 /// Opening the downloaded file installs it and starts the installed copy, unless what is

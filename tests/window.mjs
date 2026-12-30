@@ -22,7 +22,7 @@ if (!cloud) writeFileSync(join(data, 'settings.json'), JSON.stringify({ root, an
 
 const app = spawn(exe, ['--portable'], {
   // Its own browser folder: one that another copy just used would ignore the port.
-  env: { ...process.env, SCOUT_DATA: data, WEBVIEW2_USER_DATA_FOLDER: join(base, 'browser'), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' },
+  env: { ...process.env, SCOUT_DATA: data, WEBVIEW2_USER_DATA_FOLDER: join(base, 'browser'), SCOUT_TEST_PORT: '9222' },
   stdio: 'inherit',
 });
 app.on('exit', (code) => console.log('Scout ended with', code));
