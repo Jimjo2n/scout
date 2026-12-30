@@ -1,7 +1,7 @@
 //! Everything the window can ask for.
 
 use crate::local::{self, Change, Settings, Visit};
-use crate::platform;
+use crate::platform::{self, CloudFolder};
 use crate::scan::{self, Candidate, FileInfo, Scan};
 use crate::store::{self, text, Delivery, FileSet, Item, Outcome, Project, Todo, Version};
 use serde::{Deserialize, Serialize};
@@ -18,7 +18,8 @@ pub struct App {
     settings: Mutex<Settings>,
     user: String,
     scans: Mutex<HashMap<String, Scan>>,
-    onedrive: Mutex<Option<(Instant, Option<bool>)>>,
+    clouds: Mutex<Option<Vec<CloudFolder>>>,
+    cloud: Mutex<Option<(Instant, String, Option<Cloud>)>>,
     /// Hashes of files that have the same size as a saved version but another date.
     same: Mutex<HashMap<(PathBuf, i64), String>>,
     pub updated_to: Mutex<String>,
@@ -40,7 +41,7 @@ impl App {
             return Err("Choose the shared folder first.".into());
         }
         if !root.is_dir() {
-            return Err("The shared folder is not on this computer. Check OneDrive.".into());
+            return Err("The shared folder is not on this computer. Check that the program that syncs it is open.".into());
         }
         Ok(root)
     }
@@ -58,13 +59,30 @@ impl App {
         if path.exists() { Ok(path) } else { Err("The file is no longer in the folder.".into()) }
     }
 
-    fn onedrive(&self) -> Option<bool> {
-        let mut known = self.onedrive.lock().unwrap();
-        if known.is_none_or(|(at, _)| at.elapsed() > Duration::from_secs(60)) {
-            *known = Some((Instant::now(), platform::onedrive_running()));
+    /// The cloud that keeps the shared folder. Whether it is running is asked once a minute.
+    fn cloud(&self) -> Option<Cloud> {
+        let root = self.settings.lock().unwrap().root.clone();
+        let mut known = self.cloud.lock().unwrap();
+        if let Some((at, of, cloud)) = known.as_ref() {
+            if *of == root && at.elapsed() < Duration::from_secs(60) {
+                return cloud.clone();
+            }
         }
-        known.unwrap().1
+        let name = {
+            let mut clouds = self.clouds.lock().unwrap();
+            platform::cloud_of(Path::new(&root), clouds.get_or_insert_with(platform::cloud_folders))
+        };
+        let cloud = name.map(|name| Cloud { running: platform::cloud_running(&name), name });
+        *known = Some((Instant::now(), root, cloud.clone()));
+        cloud
     }
+}
+
+#[derive(Clone, Serialize)]
+pub struct Cloud {
+    name: String,
+    /// `None` when it cannot be known.
+    running: Option<bool>,
 }
 
 #[derive(Serialize)]
@@ -76,7 +94,8 @@ pub struct Status {
     settings: Settings,
     /// Why the shared folder cannot be used, if it cannot.
     problem: String,
-    onedrive: Option<bool>,
+    /// `None` when the shared folder is local or on a server.
+    cloud: Option<Cloud>,
     projects: Vec<Project>,
 }
 
@@ -92,7 +111,7 @@ pub fn status(app: State<App>) -> Status {
         user: app.user.clone(),
         settings: app.settings.lock().unwrap().clone(),
         problem: root.err().unwrap_or_default(),
-        onedrive: app.onedrive(),
+        cloud: app.cloud(),
         projects,
     }
 }
@@ -101,14 +120,17 @@ pub fn status(app: State<App>) -> Status {
 #[serde(rename_all = "camelCase")]
 pub struct RootOption {
     path: String,
+    cloud: String,
     has_list: bool,
 }
 
 /// Folders worth choosing: first the ones that already hold the team's list.
 #[tauri::command(async)]
-pub fn suggest_roots() -> Vec<RootOption> {
+pub fn suggest_roots(app: State<App>) -> Vec<RootOption> {
+    let clouds = platform::cloud_folders();
+    *app.clouds.lock().unwrap() = Some(clouds.clone());
     let mut out = Vec::new();
-    for folder in platform::onedrive_folders() {
+    for CloudFolder { cloud, path: folder } in clouds {
         let mut with_list = Vec::new();
         if store::has_list(&folder) {
             with_list.push(folder.clone());
@@ -117,10 +139,13 @@ pub fn suggest_roots() -> Vec<RootOption> {
             with_list.extend(inside.filter(|p| store::has_list(p)));
         }
         if with_list.is_empty() {
-            out.push(RootOption { path: folder.to_string_lossy().into(), has_list: false });
+            out.push(RootOption { path: folder.to_string_lossy().into(), cloud: cloud.clone(), has_list: false });
         }
-        out.extend(with_list.iter().map(|p| RootOption { path: p.to_string_lossy().into(), has_list: true }));
+        out.extend(with_list.iter().map(|p| RootOption { path: p.to_string_lossy().into(), cloud: cloud.clone(), has_list: true }));
     }
+    // A shared folder can be reached from two places, such as a drive and one of its folders.
+    let mut seen = std::collections::HashSet::new();
+    out.retain(|o| seen.insert(o.path.to_lowercase()));
     out.sort_by_key(|o| !o.has_list);
     out
 }
@@ -247,7 +272,7 @@ fn differs(app: &App, base: &Path, file: &FileInfo, version: &Version) -> bool {
     if file.size != version.size {
         return true;
     }
-    // OneDrive can touch the date without changing the content.
+    // Cloud programs can touch the date without changing the content.
     if file.modified == version.modified || file.cloud_only {
         return file.modified != version.modified;
     }

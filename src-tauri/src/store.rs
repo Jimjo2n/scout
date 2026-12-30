@@ -212,7 +212,7 @@ pub fn replace_file(path: &Path, bytes: &[u8]) -> Outcome<()> {
 pub fn read_projects(root: &Path) -> BTreeMap<String, Project> {
     let mut out: BTreeMap<String, Project> = BTreeMap::new();
     for entry in fs::read_dir(projects_folder(root)).into_iter().flatten().flatten() {
-        // OneDrive can leave conflict copies in the folder: the newest edit wins.
+        // Cloud programs can leave conflict copies in the folder: the newest edit wins.
         for file in fs::read_dir(entry.path()).into_iter().flatten().flatten() {
             let name = file.file_name().to_string_lossy().to_lowercase();
             if !name.starts_with("project") || !name.ends_with(".json") {
@@ -284,7 +284,7 @@ pub fn list<T: Item>(root: &Path, project: &str) -> Vec<T> {
     };
     let mut paths: Vec<PathBuf> =
         fs::read_dir(folder).into_iter().flatten().flatten().map(|e| e.path()).collect();
-    // The plain name is the shortest, so it wins over any conflict copy left by OneDrive.
+    // The plain name is the shortest, so it wins over any conflict copy left by the cloud.
     paths.sort_by_key(|p| std::cmp::Reverse(p.as_os_str().len()));
     for path in paths {
         if path.is_dir() {

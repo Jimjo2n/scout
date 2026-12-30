@@ -21,7 +21,7 @@ pub struct FileInfo {
     pub exported: i64,
     /// True when `exported` comes from inside the PDF and not from the file date.
     pub dated: bool,
-    /// The file is in OneDrive but not on this computer. Reading it would download it.
+    /// The file is in the cloud but not on this computer. Reading it would download it.
     pub cloud_only: bool,
 }
 
@@ -251,7 +251,7 @@ pub fn millis(meta: &std::fs::Metadata) -> i64 {
 pub fn scan(base: &Path, expectations: &BTreeMap<String, Expectation>) -> Scan {
     let mut out = Scan { at: chrono::Utc::now().timestamp_millis(), ..Default::default() };
     if !base.is_dir() {
-        out.error = "This folder is not on this computer. Check that OneDrive is syncing it.".into();
+        out.error = "This folder is not on this computer. Check that it is being synced.".into();
         return out;
     }
     let mut by_folder: BTreeMap<String, Vec<FileInfo>> = BTreeMap::new();

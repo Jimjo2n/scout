@@ -44,7 +44,7 @@ Scout never moves or deletes your project files, and it only changes a PDF when 
 
 `Available`
 
-A set groups what belongs together: PDF, DWG, RVT, ZIP or any other format, from OneDrive or from the ACC folder on your computer. Nothing is moved or copied. Choose files one by one or include everything that arrives in a folder. When a file changes, the set shows it.
+A set groups what belongs together: PDF, DWG, RVT, ZIP or any other format, from any cloud folder on your computer or from a server. Nothing is moved or copied. Choose files one by one or include everything that arrives in a folder. When a file changes, the set shows it.
 
 ## Compare
 
@@ -114,9 +114,11 @@ Animations can be turned off in **Settings**. Scout also follows the Windows set
 - **PDF date:** the creation date stored inside the file, even if it was copied later. If there is none, or the file is only in the cloud, Scout uses the file date.
 - **DWG date:** the file date, which changes when someone edits and saves it.
 - **Preview:** it shows the first page of each PDF. Files that are only in the cloud appear with their code, because showing them would mean downloading them.
-- **Where the list is kept:** in `_SCOUT`, its own folder inside the shared library, together with to-dos, sets, saved versions and deliveries. Paths are stored without the Windows user name. Versions are full copies, so they take up space in OneDrive.
+- **Where the list is kept:** in `_SCOUT`, its own folder inside the shared library, together with to-dos, sets, saved versions and deliveries. Paths are stored without the Windows user name. Versions are full copies, so they take up space in the cloud.
 
-The information depends on OneDrive: while it is paused, new files from other people do not show up.
+**Which clouds work:** any that shows its files as a folder in Windows, such as OneDrive, Dropbox, Google Drive, Box, Egnyte, Nextcloud or Desktop Connector for ACC, and also a network folder. Scout suggests the ones it finds; for the rest, choose the folder by hand. There is nothing to sign in to.
+
+The information depends on that program: while it is closed or paused, new files from other people do not show up. Scout warns you when OneDrive, Dropbox, Google Drive, Box or Nextcloud is closed; with the others it cannot tell.
 
 </details>
 

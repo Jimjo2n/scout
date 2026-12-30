@@ -126,7 +126,8 @@ export interface Status {
   user: string;
   settings: { root: string; animations: boolean };
   problem: string;
-  onedrive: boolean | null;
+  /** Null when the shared folder is local or on a server. */
+  cloud: { name: string; running: boolean | null } | null;
   projects: Project[];
 }
 export interface Candidate {
@@ -152,7 +153,7 @@ const raw = <T>(command: string, bytes: Uint8Array, details: object) =>
 
 export const api = {
   status: () => invoke<Status>('status'),
-  suggestRoots: () => invoke<{ path: string; hasList: boolean }[]>('suggest_roots'),
+  suggestRoots: () => invoke<{ path: string; cloud: string; hasList: boolean }[]>('suggest_roots'),
   setRoot: (path: string) => invoke<void>('set_root', { path }),
   setAnimations: (on: boolean) => invoke<void>('set_animations', { on }),
   pickFolder: (title: string, start?: string) => invoke<string | null>('pick_folder', { title, start }),

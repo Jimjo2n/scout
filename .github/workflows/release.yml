@@ -56,7 +56,10 @@ jobs:
           if (-not $running) { throw 'The installed copy did not start' }
           $running | Stop-Process
       - name: Test the window
-        run: node tests/window.mjs "$env:LOCALAPPDATA\Programs\Scout\Scout.exe" screenshots
+        shell: pwsh
+        run: |
+          $env:SCOUT_SAMPLE = "$env:USERPROFILE\Dropbox"
+          node tests/window.mjs "$env:LOCALAPPDATA\Programs\Scout\Scout.exe" screenshots
       - uses: actions/upload-artifact@v4
         if: always()
         with:

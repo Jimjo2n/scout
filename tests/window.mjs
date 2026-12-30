@@ -1,5 +1,7 @@
 // Walks through the installed app on Windows, with a real window and invented projects.
 //   node tests/window.mjs <Scout.exe> <folder for screenshots>
+// SCOUT_SAMPLE is where the shared folder goes. In GitHub it is the usual place of Dropbox, to
+// check that Scout finds a cloud on its own and notices that its program is closed.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,10 +14,11 @@ import { createSample, sheet } from './sample.mjs';
 const [exe, shots] = process.argv.slice(2);
 mkdirSync(shots, { recursive: true });
 const base = mkdtempSync(join(tmpdir(), 'scout-'));
-const [root, data] = [join(base, 'shared'), join(base, 'data')];
+const cloud = process.env.SCOUT_SAMPLE;
+const [root, data] = [cloud ?? join(base, 'shared'), join(base, 'data')];
 createSample(root);
 mkdirSync(data);
-writeFileSync(join(data, 'settings.json'), JSON.stringify({ root, animations: true }));
+if (!cloud) writeFileSync(join(data, 'settings.json'), JSON.stringify({ root, animations: true }));
 
 const app = spawn(exe, ['--portable'], {
   env: { ...process.env, SCOUT_DATA: data, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9222' },
@@ -52,6 +55,11 @@ const drag = async (from, to) => {
 };
 
 try {
+  if (cloud) {
+    await step('setup', () => page.waitForSelector('.choices .line:has-text("Dropbox")'));
+    await page.click('.choices .line:has-text("Dropbox")');
+    await page.waitForSelector('.trust.bad:has-text("Dropbox is closed")');
+  }
   await step('add', async () => {
     await page.click('[data-do=add-project]');
     await page.waitForSelector('.check');
