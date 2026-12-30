@@ -7,7 +7,7 @@ use crate::store::{self, text, Delivery, FileSet, Item, Outcome, Project, Todo, 
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, State};
@@ -18,8 +18,8 @@ pub struct App {
     settings: Mutex<Settings>,
     user: String,
     scans: Mutex<HashMap<String, Scan>>,
-    clouds: Mutex<Option<Vec<CloudFolder>>>,
-    cloud: Mutex<Option<(Instant, String, Option<Cloud>)>>,
+    clouds: Arc<Mutex<Option<Vec<CloudFolder>>>>,
+    cloud: Arc<Mutex<CloudState>>,
     /// Hashes of files that have the same size as a saved version but another date.
     same: Mutex<HashMap<(PathBuf, i64), String>>,
     pub updated_to: Mutex<String>,
@@ -59,23 +59,33 @@ impl App {
         if path.exists() { Ok(path) } else { Err("The file is no longer in the folder.".into()) }
     }
 
-    /// The cloud that keeps the shared folder. Whether it is running is asked once a minute.
+    /// The cloud that keeps the shared folder. It is looked up apart and once a minute,
+    /// because a drive that does not answer must not hold the window.
     fn cloud(&self) -> Option<Cloud> {
         let root = self.settings.lock().unwrap().root.clone();
         let mut known = self.cloud.lock().unwrap();
-        if let Some((at, of, cloud)) = known.as_ref() {
-            if *of == root && at.elapsed() < Duration::from_secs(60) {
-                return cloud.clone();
-            }
+        let last = known.known.clone().filter(|(of, _)| *of == root).and_then(|(_, cloud)| cloud);
+        let fresh = known.asked.as_ref().is_some_and(|(at, of)| *of == root && at.elapsed() < Duration::from_secs(60));
+        if root.is_empty() || fresh {
+            return last;
         }
-        let name = {
-            let mut clouds = self.clouds.lock().unwrap();
-            platform::cloud_of(Path::new(&root), clouds.get_or_insert_with(platform::cloud_folders))
-        };
-        let cloud = name.map(|name| Cloud { running: platform::cloud_running(&name), name });
-        *known = Some((Instant::now(), root, cloud.clone()));
-        cloud
+        known.asked = Some((Instant::now(), root.clone()));
+        let (cloud, clouds) = (self.cloud.clone(), self.clouds.clone());
+        std::thread::spawn(move || {
+            let mut all = clouds.lock().unwrap();
+            let name = platform::cloud_of(Path::new(&root), all.get_or_insert_with(platform::cloud_folders));
+            drop(all);
+            let found = name.map(|name| Cloud { running: platform::cloud_running(&name), name });
+            cloud.lock().unwrap().known = Some((root, found));
+        });
+        last
     }
+}
+
+#[derive(Default)]
+struct CloudState {
+    asked: Option<(Instant, String)>,
+    known: Option<(String, Option<Cloud>)>,
 }
 
 #[derive(Clone, Serialize)]
@@ -105,13 +115,15 @@ pub fn status(app: State<App>) -> Status {
     let mut projects: Vec<Project> =
         root.as_ref().map(|r| store::read_projects(r).into_values().collect()).unwrap_or_default();
     projects.sort_by_key(|p| scan::strip_accents(&p.name));
+    // Outside the literal: a lock taken in one of its fields is held until the whole of it is built.
+    let cloud = app.cloud();
     Status {
         version: crate::update::VERSION,
         updated_to: app.updated_to.lock().unwrap().clone(),
         user: app.user.clone(),
         settings: app.settings.lock().unwrap().clone(),
         problem: root.err().unwrap_or_default(),
-        cloud: app.cloud(),
+        cloud,
         projects,
     }
 }

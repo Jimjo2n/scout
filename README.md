@@ -116,9 +116,9 @@ Animations can be turned off in **Settings**. Scout also follows the Windows set
 - **Preview:** it shows the first page of each PDF. Files that are only in the cloud appear with their code, because showing them would mean downloading them.
 - **Where the list is kept:** in `_SCOUT`, its own folder inside the shared library, together with to-dos, sets, saved versions and deliveries. Paths are stored without the Windows user name. Versions are full copies, so they take up space in the cloud.
 
-**Which clouds work:** any that shows its files as a folder in Windows, such as OneDrive, Dropbox, Google Drive, Box, Egnyte, Nextcloud or Desktop Connector for ACC, and also a network folder. Scout suggests the ones it finds; for the rest, choose the folder by hand. There is nothing to sign in to.
+**Which clouds work:** any that shows its files as a folder or as an extra drive in Windows, such as OneDrive, Dropbox, Google Drive, Box, Egnyte, Nextcloud or Desktop Connector for ACC, and also a server. The drive can have another letter on each computer. Scout suggests the ones it finds; for the rest, choose the folder by hand. There is nothing to sign in to.
 
-The information depends on that program: while it is closed or paused, new files from other people do not show up. Scout warns you when OneDrive, Dropbox, Google Drive, Box or Nextcloud is closed; with the others it cannot tell.
+The information depends on that program: while it is closed or paused, new files from other people do not show up. Scout warns you when OneDrive, Dropbox, Google Drive, Box, Nextcloud or Egnyte is closed; with the others it cannot tell.
 
 </details>
 

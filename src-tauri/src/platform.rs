@@ -1,7 +1,8 @@
 //! What depends on Windows: cloud folders, opening files, installing.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 /// Marked by the cloud program as not downloaded: offline, recall on open or recall on data access.
 pub fn cloud_only(meta: &std::fs::Metadata) -> bool {
@@ -37,6 +38,7 @@ const CLOUDS: &[(&str, &str)] = &[
     ("Google Drive", "googledrivefs.exe"),
     ("Box", "box.exe"),
     ("Nextcloud", "nextcloud.exe"),
+    ("Egnyte", "egnyteclient.exe"),
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -46,7 +48,9 @@ pub struct CloudFolder {
 }
 
 /// Prints "cloud|folder" for every synced folder: the ones OneDrive keeps, the ones any
-/// program registers with Windows, and the usual places of those that do neither.
+/// program registers with Windows, and the usual places of those that do neither. The other
+/// drives go last, with their label as the name: programs such as Egnyte add one, and asking
+/// a drive that does not answer can take long.
 const FIND_CLOUDS: &str = r#"
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $ErrorActionPreference = 'SilentlyContinue'
@@ -60,11 +64,16 @@ foreach ($base in $env:LOCALAPPDATA, $env:APPDATA) {
   $info = Get-Content (Join-Path $base 'Dropbox\info.json') -Raw -Encoding UTF8 | ConvertFrom-Json
   if ($info) { $info.PSObject.Properties | ForEach-Object { "Dropbox|$($_.Value.path)" } }
 }
-[IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady -and $_.VolumeLabel -like 'Google Drive*' } | ForEach-Object {
-  "Google Drive|$($_.Name)"
-  Get-ChildItem $_.Name -Directory | Get-ChildItem -Directory | ForEach-Object { "Google Drive|$($_.FullName)" }
-}
 foreach ($name in 'Dropbox', 'Box', 'Google Drive', 'Nextcloud') { "$name|$(Join-Path $env:USERPROFILE $name)" }
+$used = "$env:SystemDrive\"
+[IO.DriveInfo]::GetDrives() | Where-Object { $_.Name -ne $used -and $_.DriveType -in 'Fixed', 'Network', 'Unknown', 'Removable' -and $_.IsReady } | ForEach-Object {
+  $label = $_.VolumeLabel
+  if ((Get-PSDrive $_.Name[0]).DisplayRoot -like '*egnyte*') { $label = 'Egnyte' }
+  "$label|$($_.Name)"
+  if ($label -like 'Google Drive*') {
+    Get-ChildItem $_.Name -Directory | Get-ChildItem -Directory | ForEach-Object { "$label|$($_.FullName)" }
+  }
+}
 "#;
 
 fn read_clouds(lines: &str) -> Vec<CloudFolder> {
@@ -92,12 +101,39 @@ fn cloud_name(raw: &str) -> String {
         .to_string()
 }
 
+/// What a program prints until it ends or the time is up.
+fn output_within(mut program: Command, limit: Duration) -> String {
+    use std::io::{BufRead, BufReader};
+    let Ok(mut child) = program.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else {
+        return String::new();
+    };
+    let (send, receive) = std::sync::mpsc::channel();
+    if let Some(out) = child.stdout.take() {
+        std::thread::spawn(move || {
+            for line in BufReader::new(out).split(b'\n').map_while(Result::ok) {
+                if send.send(line).is_err() {
+                    return;
+                }
+            }
+        });
+    }
+    let start = Instant::now();
+    let mut lines = String::new();
+    while let Ok(line) = receive.recv_timeout(limit.saturating_sub(start.elapsed())) {
+        lines.push_str(&String::from_utf8_lossy(&line));
+        lines.push('\n');
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+    lines
+}
+
 pub fn cloud_folders() -> Vec<CloudFolder> {
     let mut lines = String::new();
     if cfg!(windows) {
-        if let Ok(result) = hidden("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", FIND_CLOUDS]).output() {
-            lines = String::from_utf8_lossy(&result.stdout).into();
-        }
+        let mut powershell = hidden("powershell.exe");
+        powershell.args(["-NoProfile", "-NonInteractive", "-Command", FIND_CLOUDS]);
+        lines = output_within(powershell, Duration::from_secs(15));
     }
     for name in ["OneDriveCommercial", "OneDrive"] {
         if let Ok(folder) = std::env::var(name) {
@@ -120,6 +156,7 @@ pub fn cloud_of(folder: &Path, clouds: &[CloudFolder]) -> Option<String> {
         .filter(|c| wanted.starts_with(&parts(&c.path)))
         .max_by_key(|c| parts(&c.path).len())
         .map(|c| c.cloud.clone())
+        .filter(|name| !name.is_empty())
 }
 
 /// `None` when it cannot be known.
@@ -236,13 +273,16 @@ mod tests {
     #[test]
     fn recognizes_any_cloud() {
         let clouds = read_clouds(
-            "\u{feff}OneDrive|C:\\Users\\ana\\OneDrive - Team\r\nOneDrive|c:\\users\\ana\\onedrive - team\r\nEgnyte|\r\nDropbox|C:\\Users\\ana\\Dropbox\r\nGoogleDriveFS|G:\\\r\nWorkDrive|D:\\Work\r\n",
+            "\u{feff}OneDrive|C:\\Users\\ana\\OneDrive - Team\r\nOneDrive|c:\\users\\ana\\onedrive - team\r\nEgnyte|\r\nDropbox|C:\\Users\\ana\\Dropbox\r\nGoogleDriveFS|G:\\\r\nWorkDrive|D:\\Work\r\nEgnyte|Z:\\\r\n|A:\\\r\n",
         );
-        assert_eq!(clouds.len(), 4);
+        assert_eq!(clouds.len(), 6);
+        assert_eq!(clouds[4].path, Path::new("Z:\\"));
         let of = |p: &str| cloud_of(Path::new(p), &clouds);
         assert_eq!(of("C:\\Users\\Ana\\OneDrive - Team\\Projects").as_deref(), Some("OneDrive"));
         assert_eq!(of("G:\\Shared drives\\Projects").as_deref(), Some("Google Drive"));
         assert_eq!(of("D:\\Work\\Projects").as_deref(), Some("WorkDrive"));
+        assert_eq!(of("Z:\\").as_deref(), Some("Egnyte"));
+        assert_eq!(of("A:\\Projects"), None);
         assert_eq!(of("C:\\Users\\ana\\Dropbox 2"), None);
         assert_eq!(of("\\\\server\\projects"), None);
         assert_eq!(cloud_running("WorkDrive"), None);

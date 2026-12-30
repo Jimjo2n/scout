@@ -57,6 +57,8 @@ const drag = async (from, to) => {
 try {
   if (cloud) {
     await step('setup', () => page.waitForSelector('.choices .line:has-text("Dropbox")'));
+    // The extra drive that the workflow creates, like the one Egnyte adds.
+    if (process.env.SCOUT_DRIVE) await page.waitForSelector(`.choices .line:has-text("${process.env.SCOUT_DRIVE}")`);
     await page.click('.choices .line:has-text("Dropbox")');
     await page.waitForSelector('.trust.bad:has-text("Dropbox is closed")');
   }

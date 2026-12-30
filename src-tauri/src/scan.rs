@@ -469,42 +469,45 @@ pub struct Candidate {
 }
 
 /// Looks for folders such as "101. NORTH BUILDING" that contain a drawings folder.
+/// Goes level by level, so on a drive with thousands of folders the nearest ones are found
+/// before the time is up.
 pub fn find_projects(root: &Path) -> Vec<Candidate> {
-    fn walk(root: &Path, rel: &str, level: usize, out: &mut Vec<Candidate>) {
-        if level > 6 || out.len() >= 1000 {
-            return;
+    let start = std::time::Instant::now();
+    let mut out: Vec<Candidate> = Vec::new();
+    let mut waiting = std::collections::VecDeque::from([(String::new(), 0)]);
+    while let Some((rel, level)) = waiting.pop_front() {
+        if out.len() >= 1000 || start.elapsed().as_secs() >= 20 {
+            break;
         }
-        let Ok(entries) = std::fs::read_dir(root.join(rel)) else { return };
+        let Ok(entries) = std::fs::read_dir(root.join(&rel)) else { continue };
         let mut names: Vec<String> = entries
             .flatten()
             .filter(|e| e.path().is_dir())
             .map(|e| e.file_name().to_string_lossy().to_string())
-            .filter(|n| !n.starts_with('.') && n != DATA_FOLDER)
+            .filter(|n| !n.starts_with(['.', '$']) && n != DATA_FOLDER)
             .collect();
         names.sort();
-        if let Some(found) = NUMBERED_FOLDER.captures(last(rel)) {
+        if let Some(found) = NUMBERED_FOLDER.captures(last(&rel)) {
             let drawings = names.iter().any(|n| {
                 let n = n.to_uppercase();
                 ["PLANOS", "DRAWINGS", "SHEETS"].iter().any(|w| n.contains(w))
             });
             if drawings {
-                let client = parent(rel);
+                let client = parent(&rel);
                 out.push(Candidate {
                     number: found[1].into(),
                     name: found[2].trim().into(),
                     client: if client == "." { String::new() } else { last(client).into() },
-                    folder: rel.into(),
+                    folder: rel,
                 });
-                return;
+                continue;
             }
         }
-        for name in names {
-            let next = if rel.is_empty() { name } else { format!("{rel}/{name}") };
-            walk(root, &next, level + 1, out);
+        if level < 6 {
+            waiting.extend(names.into_iter().map(|n| (if rel.is_empty() { n } else { format!("{rel}/{n}") }, level + 1)));
         }
     }
-    let mut out = Vec::new();
-    walk(root, "", 0, &mut out);
+    out.sort_by(|a, b| a.folder.cmp(&b.folder));
     out
 }
 

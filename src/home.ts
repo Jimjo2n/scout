@@ -104,9 +104,9 @@ export async function setup(): Promise<string> {
   const { status } = state;
   const options = await api.suggestRoots();
   return `<div class="home setup"><header>${LOGO}</header><h1>Choose the shared folder</h1>
-    <p class="lead">Everyone on the team must choose the same one. It can be in any cloud that syncs with this computer, or on a server. Scout keeps the team's list there and does not move or change your files.</p>
+    <p class="lead">Everyone on the team must choose the same one. It can be in any cloud that adds a folder or a drive to this computer, or on a server. Scout keeps the team's list there and does not move or change your files.</p>
     ${status!.settings.root ? `<p class="alert">${esc(status!.problem)}</p>` : ''}
-    <main class="choices">${options.map((o) => `<button class="line" data-do="root:${esc(o.path)}">${icon('folder')}<span><b>${esc(o.path)}</b><small>${o.hasList ? `Has the team's list. ${esc(o.cloud)}` : `Synced by ${esc(o.cloud)}`}</small></span></button>`).join('')}
+    <main class="choices">${options.map((o) => `<button class="line" data-do="root:${esc(o.path)}">${icon('folder')}<span><b>${esc(o.path)}</b><small>${[o.hasList && "Has the team's list", o.cloud ? `In ${esc(o.cloud)}` : 'Another drive'].filter(Boolean).join('. ')}</small></span></button>`).join('')}
     ${button('pick-root', 'folder', 'Choose another folder', options.length ? '' : 'main')}</main></div>`;
 }
 

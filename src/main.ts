@@ -455,8 +455,10 @@ async function readAll() {
 
 async function check() {
   if (document.hidden) return;
+  const known = JSON.stringify(state.status);
   await refreshStatus();
   if (state.status!.problem) return;
+  if (state.screen === 'home' && JSON.stringify(state.status) !== known && !occupied()) draw(true);
   if (state.screen !== 'project') return;
   const before = print(view());
   await refresh(state.project);
@@ -479,6 +481,8 @@ async function start() {
   }
   state.screen = 'home';
   draw();
+  // The cloud is looked up apart; by now it is known.
+  setTimeout(() => void check().catch(() => {}), 4000);
   await readAll();
 }
 

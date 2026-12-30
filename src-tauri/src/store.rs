@@ -91,6 +91,10 @@ pub struct FileSet {
     pub folders: Vec<String>,
     pub at: i64,
     pub by: String,
+    /// What a newer Scout stored here, such as a linked Revit sheet set. It is kept as it is, so
+    /// a computer that has not updated yet does not erase it.
+    #[serde(flatten)]
+    pub other: serde_json::Map<String, serde_json::Value>,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -548,5 +552,15 @@ mod tests {
         assert!(all.len() == 1 && all[0].done);
         remove::<Todo>(dir.path(), &p.id, &todo.id).unwrap();
         assert!(list::<Todo>(dir.path(), &p.id).is_empty());
+    }
+
+    #[test]
+    fn a_set_keeps_what_a_newer_version_stored() {
+        let stored = r#"{"id":"1","name":"Power","folders":["PDF"],"revit":{"sheetSet":"Power"}}"#;
+        let mut set: FileSet = serde_json::from_str(stored).unwrap();
+        set.name = "Power plans".into();
+        let again = serde_json::to_value(&set).unwrap();
+        assert_eq!(again["revit"]["sheetSet"], "Power");
+        assert_eq!(again["name"], "Power plans");
     }
 }
