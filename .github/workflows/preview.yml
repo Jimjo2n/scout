@@ -34,3 +34,16 @@ jobs:
         with:
           name: Scout-Windows
           path: Scout.exe
+  revit:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet test revit/Scout.Revit.Tests -c Release
+      - run: dotnet build revit/Scout.Revit -c Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Scout-Revit
+          path: revit/Scout.Revit/bin/Release
